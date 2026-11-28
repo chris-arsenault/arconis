@@ -297,7 +297,8 @@ export function objectStyle(
   item: Item,
   named: Look = {},
   presenting = false,
-  dimmed = false
+  dimmed = false,
+  sceneImage?: string
 ): CellStyle {
   const look = effectiveAppearance(item, named);
   const base = baseStyle(item, look);
@@ -312,6 +313,8 @@ export function objectStyle(
   if (presenting && item.type === "slide")
     Object.assign(style, { strokeColor: "none", noLabel: true });
   applyLabel(item, style, look);
+  if (sceneImage)
+    Object.assign(style, { shape: "image", image: sceneImage, imageAspect: 0, noLabel: true });
   return style;
 }
 

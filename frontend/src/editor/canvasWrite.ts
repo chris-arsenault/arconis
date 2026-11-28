@@ -7,7 +7,15 @@ import { writeStatements } from "../language/writer";
 export function writeCanvas(doc: CanvasDocument, statements: string) {
   doc.undo.stopCapturing();
   try {
-    doc.doc.transact(() => writeStatements(doc, parse(statements), { author: doc.author }), LOCAL);
+    doc.doc.transact(
+      () =>
+        writeStatements(
+          doc,
+          parse(statements, (id) => doc.get(id)?.type),
+          { author: doc.author }
+        ),
+      LOCAL
+    );
   } finally {
     doc.undo.stopCapturing();
   }

@@ -32,6 +32,18 @@ Authored appearance remains a sparse override map because omission means inherit
 it produces a complete semantic appearance. Parser records distinguish preserving text from
 setting it, automatic from named identities, and references from inline declarations.
 
+A 3D scene is a named collection of solid records in the Yjs `scene-solids` map. Keys combine
+the scene and local solid ID so concurrent additions merge. Each `view3d` canvas item owns
+a scene reference and an orthographic camera. The geometry projection resolves generic boxes,
+physical stock dimensions and world-axis face alignments, then paints visible polygons in depth
+order. The canvas, inline orbit surface and picture export use the same projection. The file
+writer carries the referenced scene and physical dependencies when exporting a selection.
+A same-room clipboard paste binds its panels to the live scene. A portable import remaps
+colliding scene and part IDs together. Each physical piece has one placement per scene.
+When offline edits place the same piece twice, the lowest solid ID in code-unit order wins.
+Readers omit placements whose stock was deleted and clear unavailable alignment and camera
+targets. Yjs retains the underlying records so undo can restore their relationships.
+
 Built-in extension modules are independent authoring tools on the shared canvas. Register a
 module's stable ID, label, default and metadata key in `document/modules.ts`. Settings uses
 that catalog to write `module <id> on|off` through the canvas language. Each module has its own

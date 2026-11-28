@@ -41,6 +41,8 @@ export const DRAWING_WORDS = new Set([
   "scale-contents",
   "z",
   "source",
+  "scene",
+  "camera",
   "depicts",
 ]);
 
@@ -61,6 +63,8 @@ export function requestedId(identity: RequestedId) {
 }
 
 export type Attribute =
+  | { kind: "scene"; id: string }
+  | { kind: "camera"; camera: import("../document/scene3d").Camera }
   | { kind: "depicts"; view: WoodView }
   | {
       kind: "source";
@@ -172,6 +176,12 @@ export interface CommentText {
 }
 
 export type Statement =
+  | ({
+      kind: "solid";
+      scene: string;
+      id: string;
+      solid: import("../document/scene3d").Solid | null;
+    } & Located)
   | ({ kind: "module"; module: ModuleId; enabled: boolean } & Located)
   | ({ kind: "part"; id: string; woodKind: WoodKind; fields: [string, string | null][] } & Located)
   | ({ kind: "sameAs"; view: string; other: string } & Located)

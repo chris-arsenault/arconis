@@ -8,6 +8,7 @@ import { isPassive, underlays } from "./templates";
 import { highlighted } from "../document/ink";
 import { hiddenByLayers, layeredStack, lockedByLayers } from "../document/layers";
 import { effectiveAppearance } from "../document/appearance";
+import { sceneImage } from "./sceneImage";
 
 /** How the document is drawn: as a presentation or not, with these ids drawn as underlays. */
 interface Drawing {
@@ -36,6 +37,8 @@ function projectionInputs(
   return [
     item,
     document.styles.get(item.style),
+    item.scene && document.sceneRevisions.get(item.scene),
+    item.scene && document.wood.parts(),
     parent,
     origin.x,
     origin.y,
@@ -178,7 +181,8 @@ function updateCell(
 /** An item's style as drawn now: its own look, dimmed outside a focus, faint as an underlay. */
 function cellStyle(item: Item, document: CanvasDocument, drawing: Drawing) {
   const dimmed = drawing.bright !== null && !drawing.bright.has(item.id);
-  const own = objectStyle(item, document.namedStyle(item.style), drawing.presenting, dimmed);
+  const image = item.type === "view3d" ? sceneImage(document, item) : undefined;
+  const own = objectStyle(item, document.namedStyle(item.style), drawing.presenting, dimmed, image);
   if (drawing.underlaid.has(item.id)) return underlayStyle(own, drawing.presenting);
   return drawing.layerLocked.has(item.id) ? lockedLayerStyle(own) : own;
 }

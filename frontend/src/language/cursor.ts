@@ -1,10 +1,17 @@
-import type { PathPoint } from "../document/types";
+import type { ItemType, PathPoint } from "../document/types";
 import { LanguageError, type Token, type TokenKind } from "./lexer";
 
 /** A position in a token list, with the small reads every part of the parser shares. */
 export class Cursor {
   private index = 0;
-  constructor(private readonly tokens: Token[]) {}
+  readonly declaredTypes = new Map<string, ItemType>();
+  constructor(
+    private readonly tokens: Token[],
+    private readonly existingType?: (id: string) => ItemType | undefined
+  ) {}
+  itemType(id: string) {
+    return this.declaredTypes.get(id) ?? this.existingType?.(id);
+  }
 
   get token() {
     return this.tokens[this.index];

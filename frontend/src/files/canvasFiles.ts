@@ -37,19 +37,22 @@ export class CanvasFiles {
     this.signal.throwIfAborted();
     const renames = await this.preparePictures(content);
     this.signal.throwIfAborted();
-    const created = apply(() =>
-      importDocument(this.document, content, renames, () => {}, false, origin)
-    );
+    const created = apply(() => importDocument(this.document, content, { renames, origin }));
     this.imported();
     return created.length;
   }
 
   /** Pasted canvas text: its pictures are kept here first, then its items placed by `place`. */
-  async paste(content: string, place: (created: string[]) => void) {
+  async paste(content: string, place: (created: string[]) => void, linkSceneViews = false) {
     this.signal.throwIfAborted();
     const renames = await this.preparePictures(content);
     this.signal.throwIfAborted();
-    const created = importDocument(this.document, content, renames, place, true);
+    const created = importDocument(this.document, content, {
+      renames,
+      place,
+      stamp: true,
+      linkSceneViews,
+    });
     this.imported();
     return created;
   }

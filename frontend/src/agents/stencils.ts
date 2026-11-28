@@ -42,6 +42,7 @@ export async function stencils(query: string | undefined) {
   if (!query?.trim())
     return {
       stencils: STENCILS,
+      scene3d: { panel: "view3d", geometry: ["box", "part"], help: "3d-scenes" },
       woodworking: woodStencils(),
       iconSets: ["lucide", "brand", ...ICON_VENDORS],
       iconHint: "Search with a query, such as 'lock server database', to find icon keys.",
@@ -56,6 +57,9 @@ export async function stencils(query: string | undefined) {
     ),
   ].slice(0, 8);
   return {
+    ...(/3d|solid|box|scene/i.test(query)
+      ? { scene3d: { panel: "view3d", geometry: ["box", "part"], help: "3d-scenes" } }
+      : {}),
     woodworking: woodStencils(query),
     icons: Object.fromEntries(
       words.map((word) => {

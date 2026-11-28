@@ -44,6 +44,16 @@ The right dock's tabs open **Layers**, **Slides** to create and present decks, a
 for jump points, topic outlines, tags and history.
 The [canvas guide](editing.md) covers selection, containers, connectors and keyboard navigation.
 
+## Place a 3D view
+
+Enable **3D** under **Tools → Settings → Extension modules**. Drag **3D view** from the stencil library onto the sheet. Select the panel, choose **Box** under **Geometry**, and click **Add solid**. Set the size and center in inches and the rotation in degrees, then click **Apply solid**.
+
+Drop a second view and set its **Scene** to the first view’s scene ID. Double-click a view to orbit by dragging, zoom with the wheel, or choose a solid in **Camera focus** for a detail. **Fit** frames the whole scene. **Done** or Escape returns to sheet editing.
+
+With Woodworking enabled, **Geometry** also lists physical boards and panels. Their actual stock and cut dimensions drive the view. Choose an existing board and click **Select placement** to edit its position. For two identical uprights in the assembly, create two physical boards. Use **Align faces** to keep one piece flush with another as dimensions change. The center value on an aligned axis sets its offset from flush.
+
+Copy or cut a 3D panel and paste it in the same room to keep the live scene and cut list shared. Pasting into a different room brings a copy of the assembly as it was when you copied it.
+
 ## Draw a woodworking assembly
 
 Open **Tools → Settings → Extension modules** and enable **Woodworking**. In **Shapes**, choose lumber

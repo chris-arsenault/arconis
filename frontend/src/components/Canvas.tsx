@@ -18,6 +18,7 @@ import { LaserTrail } from "./Presence";
 import { bindPictureInput } from "../editor/pictureInput";
 import { bindClipboardInput } from "../editor/clipboardInput";
 import { SelectionToolbar } from "./SelectionToolbar";
+import { SceneOrbit } from "./SceneOrbit";
 import { markdownKey } from "../text/sourceKeys";
 import { fitText } from "../editor/textLayout";
 import { positionTextEditor } from "../editor/textEditorPosition";
@@ -120,6 +121,12 @@ function treeKey(
 }
 
 export function InlineEditor({ editor }: Readonly<{ editor: EditorController }>) {
+  const view = editor.editId && editor.document.get(editor.editId);
+  if (view && view.type === "view3d" && moduleEnabled(editor.document, "scene-3d"))
+    return <SceneOrbit key={view.id} editor={editor} item={view} />;
+  return <InlineTextEditor editor={editor} />;
+}
+function InlineTextEditor({ editor }: Readonly<{ editor: EditorController }>) {
   const ref = useCollaborativeText(editor.document, editor.editId);
   const item = editor.editId ? editor.document.get(editor.editId) : null;
   const editingId = editor.editId;

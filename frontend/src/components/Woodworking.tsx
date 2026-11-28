@@ -270,7 +270,10 @@ function removePhysicalPart(editor: EditorController, id: string) {
     .list()
     .filter((v) => v.wood?.part === id)
     .map((v) => v.id);
-  return ["delete " + ids.join(", "), "remove-part " + id].join("\n");
+  const solids = Array.from(editor.document.solids).flatMap(([key, { geometry }]) =>
+    "part" in geometry && geometry.part === id ? ["solid " + key.replace("/", " ") + " remove"] : []
+  );
+  return ["delete " + ids.join(", "), ...solids, "remove-part " + id].join("\n");
 }
 function PlacementFields({
   editor,

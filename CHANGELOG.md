@@ -4,6 +4,10 @@ All notable user-visible changes are recorded here.
 
 ## Unreleased
 
+- The **3D** module adds canvas panels with independent cameras over shared solids. Place
+  boxes and woodworking stock, align their faces, and orbit or zoom into a detail. Browser
+  and MCP edits update the same scenes.
+
 - Choose **Woodworking**, **Architecture**, **Mind maps** and **UX design** independently under
   **Tools → Settings → Extension modules**. Choices follow the canvas across peers and portable
   documents. Turning off a module keeps its objects and physical parts.

@@ -71,6 +71,7 @@ const HANDLERS: { [K in Exclude<Statement, Conversation>["kind"]]: Handler<K> } 
   module: (w, s) => {
     w.draft.modules.set(s.module, s.enabled);
   },
+  solid: (w, s) => w.draft.scenes.write(s),
   part: (w, s) => w.draft.wood.declare(s),
   sameAs: (w, s) => w.draft.wood.merge(s.view, s.other, s.line),
   removePart: (w, s) => w.draft.wood.remove(s.id, s.line),
@@ -99,7 +100,12 @@ export function writeStatements(
   statements: Statement[],
   options: WriteRequest
 ): WriteResult {
-  return new Writer(document, { importing: false, now: Date.now(), ...options }).run(statements);
+  return new Writer(document, {
+    importing: false,
+    linkSceneViews: false,
+    now: Date.now(),
+    ...options,
+  }).run(statements);
 }
 
 class Writer {
@@ -117,7 +123,7 @@ class Writer {
     document: CanvasDocument,
     private readonly options: WriteOptions
   ) {
-    this.draft = new Draft(document, options.importing);
+    this.draft = new Draft(document, options.importing, options.linkSceneViews);
   }
 
   run(statements: Statement[]): WriteResult {
@@ -139,6 +145,8 @@ class Writer {
     checkDrawings(draft);
     checkLayers(draft);
     draft.stackImported(this.options.importing);
+    draft.scenes.finish();
+    draft.scenes.commit();
     this.draft.wood.commit();
     return { ...draft.commit(), pictures: this.pictures };
   }

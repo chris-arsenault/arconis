@@ -48,6 +48,7 @@ export const TOOL_CURSORS: Record<Exclude<Tool, "draw" | "markup">, CursorName> 
   connect: "link",
   text: "text",
   note: "crosshair",
+  view3d: "crosshair",
   frame: "crosshair",
   slide: "crosshair",
   rectangle: "crosshair",

@@ -22,6 +22,7 @@ type Effects = {
  * remain derived consequences of the write; reading a placement/line endpoint is not an edit to it.
  */
 const EFFECTS: Effects = {
+  solid: (s) => ({ kind: "items", targets: [`solid:${s.scene}/${s.id}`], children: [] }),
   module: () => ({ kind: "metadata", reason: "Sets a shared canvas module." }),
   part: (s) => ({ kind: "items", targets: [`part:${s.id}`], children: [] }),
   removePart: (s) => ({ kind: "items", targets: [`part:${s.id}`], children: [] }),

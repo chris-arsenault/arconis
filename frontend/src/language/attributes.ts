@@ -208,6 +208,22 @@ const PARSERS: Record<string, (cursor: Cursor) => Attribute> = {
   link,
   edited,
   property,
+  scene: (cursor) => {
+    if (!cursor.isWord()) return { kind: "word", word: "scene" };
+    const id = cursor.ref("a scene id");
+    if (!isId(id)) cursor.fail("Choose a valid scene id.");
+    return { kind: "scene", id };
+  },
+  camera: (cursor) => {
+    if (!cursor.kindIs("number")) return { kind: "word", word: "camera" };
+    const [yaw, pitch] = cursor.point("yaw,pitch");
+    cursor.keyword("zoom");
+    const zoom = cursor.number("zoom factor");
+    if (![yaw, pitch, zoom].every(Number.isFinite) || zoom <= 0 || Math.abs(pitch) > 90)
+      cursor.fail("Camera pitch must be within ±90 degrees and zoom positive.");
+    const focus = cursor.word("focus") ? cursor.ref("a solid id") : "";
+    return { kind: "camera", camera: { yaw, pitch, zoom, focus } };
+  },
   depicts: (cursor) => {
     // Older canvases can have a named style called depicts.
     if (!isProjectionWord(cursor.peek()?.text)) return { kind: "word", word: "depicts" };
@@ -293,8 +309,11 @@ const ATTRIBUTE_WORDS = new Set([...Object.keys(PARSERS), "gap", ...ARRANGEMENTS
 export function isProjectionWord(word: string | undefined) {
   return word === "face" || word === "edge" || word === "end";
 }
+const SCENE_FIELDS = new Set(["scene", "camera"]);
+
 /** Whether a word begins an attribute rather than being an item's id. */
-export function isAttributeWord(word: string, next: Token | null = null) {
+export function isAttributeWord(word: string, next: Token | null = null, itemType?: string) {
+  if (SCENE_FIELDS.has(word)) return itemType === "view3d";
   if (next && ["panel-scale", "calibrate-panel", "panel-padding-scale"].includes(word))
     return (
       next.kind === "number" ||
@@ -373,13 +392,14 @@ function gap(cursor: Cursor, previous: Attribute[]): Attribute {
   return previous.pop()!;
 }
 
-function attribute(cursor: Cursor, previous: Attribute[]): Attribute {
+function attribute(cursor: Cursor, previous: Attribute[], itemType?: string): Attribute {
   const token = cursor.token;
   if (token.kind !== "word") cursor.fail(`Unexpected ${describe(token)}.`);
   const word = token.text;
   if (word === "gap") return gap(cursor, previous);
   if (isLookWord(word, cursor.peek())) return look(cursor);
   cursor.next();
+  if (SCENE_FIELDS.has(word) && itemType !== "view3d") return { kind: "word", word };
   const parse = PARSERS[word];
   if (parse) return parse(cursor);
   if (ARRANGEMENTS.has(word as Arrangement))
@@ -395,12 +415,17 @@ function attribute(cursor: Cursor, previous: Attribute[]): Attribute {
  * Attributes until the statement, a block or a line's end list ends. Commas may separate attributes,
  * except where they separate a line's ends; a string ends them, as a line's label or a mistake.
  */
-export function attributes(cursor: Cursor, stopAtComma: boolean, leading: Attribute[] = []) {
+export function attributes(
+  cursor: Cursor,
+  stopAtComma: boolean,
+  leading: Attribute[] = [],
+  itemType?: string
+) {
   const result: Attribute[] = [...leading];
   while (!cursor.atStatementEnd() && !cursor.kindIs("arrow") && !cursor.kindIs("string")) {
     // At a line's end, `as` names the line rather than describing the item declared there.
     if (stopAtComma && cursor.isWord("as")) break;
-    if (!cursor.isPunct(",")) result.push(attribute(cursor, result));
+    if (!cursor.isPunct(",")) result.push(attribute(cursor, result, itemType));
     else if (stopAtComma) break;
     else cursor.next();
   }

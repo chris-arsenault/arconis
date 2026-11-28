@@ -2,6 +2,12 @@ import type { CanvasDocument } from "./canvasDocument";
 
 /** Built-in authoring modules. Missing settings give older canvases their original UI. */
 export const CANVAS_MODULES = {
+  "scene-3d": {
+    name: "3D",
+    detail: "Shared scenes, solid geometry and independent 3D views.",
+    defaultEnabled: false,
+    key: "module:scene-3d",
+  },
   woodworking: {
     name: "Woodworking",
     detail: "Stock, joinery, hardware, physical part properties and cut lists.",

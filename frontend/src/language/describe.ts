@@ -60,6 +60,22 @@ function word(item: Item, text: string, { draft, line }: Describing) {
 
 const DESCRIBE: { [K in Described["kind"]]: Describer<K> } = {
   ...FIELD_DESCRIBERS,
+  depicts: (item, attribute, { line }) => {
+    if (item.type === "view3d")
+      throw new LanguageError(
+        "A 3D view shows a scene. Place the physical part as a solid in the scene.",
+        line
+      );
+    FIELD_DESCRIBERS.depicts(item, attribute);
+  },
+  scene: (item, attribute, { line }) => {
+    if (item.type !== "view3d") throw new LanguageError("Only a 3D view references a scene.", line);
+    item.scene = attribute.id;
+  },
+  camera: (item, attribute, { line }) => {
+    if (item.type !== "view3d") throw new LanguageError("Only a 3D view has a camera.", line);
+    item.camera = attribute.camera;
+  },
   tidy: (item, attribute) => {
     item.tidy = attribute.options;
   },

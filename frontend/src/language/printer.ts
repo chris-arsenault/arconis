@@ -1,4 +1,6 @@
 import type { CanvasDocument } from "../document/canvasDocument";
+import { selectedSolids, solidParts } from "../document/scene3d";
+import { cameraWords, solidStatement } from "./scenes";
 import { listComments, type CanvasComment } from "../document/comments";
 import { deckOf } from "../document/slides";
 import { BASE_LAYER, BASE_LAYER_NAME, type Layer } from "../document/layers";
@@ -95,6 +97,7 @@ function fieldWords(item: Item) {
 }
 
 function depictionWords(item: Item) {
+  if (item.type === "view3d") return ["scene", item.scene, cameraWords(item.camera)];
   return item.wood ? ["depicts", item.wood.part, item.wood.projection] : [];
 }
 function panelWords(item: Item) {
@@ -205,11 +208,13 @@ function identity(item: Item) {
   const parts = inkWords(item);
   if (item.type === "node" && item.stencil !== "rectangle" && item.stencil !== "icon")
     parts.push(item.stencil);
-  if (item.style) parts.push(item.style);
+  if (item.style && item.type !== "view3d") parts.push(item.style);
   if (item.icon) parts.push("icon", word(item.icon));
   if (item.onLine) parts.push("on", item.onLine);
-  if (item.picture) parts.push("hash", item.picture.hash, "format", item.picture.format);
-  if (item.picture?.stored) parts.push("stored");
+  if (item.picture) {
+    parts.push("hash", item.picture.hash, "format", item.picture.format);
+    if (item.picture.stored) parts.push("stored");
+  }
   return [...parts, ...deckWords(item)];
 }
 
@@ -249,6 +254,8 @@ export function itemStatement(item: Item, standalone = false) {
   }
   if (standalone && item.inside) parts.push("in", item.inside);
   parts.push(...editedWords(item));
+  // At the end of a 3D declaration, a style named "scene" cannot consume another attribute.
+  if (item.type === "view3d" && item.style) parts.push(item.style);
   return parts.join(" ");
 }
 
@@ -372,7 +379,10 @@ export function printCanvas(document: CanvasDocument, input: Partial<PrintOption
   const whole = !options.ids.length;
   const lines = [`arconis ${LANGUAGE_VERSION}`, `title ${quote(document.title())}`];
   if (whole) lines.push(...canvasSettings(document));
-  lines.push(...partStatements(document.wood.parts(), whole ? undefined : chosen));
+  const scope = whole ? undefined : chosen;
+  const solids = selectedSolids(document.solids, scope);
+  lines.push(...partStatements(document.wood.parts(), scope, solidParts(solids)));
+  lines.push(...solids.map(([key, solid]) => solidStatement(key, solid)));
   lines.push(...styleStatements(document, whole ? undefined : used));
   const layersUsed = new Set(chosen.filter((item) => !item.inside).map((item) => item.layer));
   // The room's own settings, its default layer and opening view, travel only with the whole canvas.
@@ -398,14 +408,14 @@ export function partStatement(id: string, part: WoodPart) {
     " "
   );
 }
-export function partStatements(parts: Parts, views?: Item[]) {
+export function partStatements(parts: Parts, views?: Item[], extraParts: string[] = []) {
   const ids = views
     ? partClosure(
         parts,
-        assemblySelection(
-          parts,
-          views.flatMap((item) => (item.wood ? [item.wood.part] : []))
-        )
+        assemblySelection(parts, [
+          ...extraParts,
+          ...views.flatMap((item) => (item.wood ? [item.wood.part] : [])),
+        ])
       )
     : new Set(parts.keys());
   return [...ids]

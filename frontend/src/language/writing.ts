@@ -8,6 +8,8 @@ export interface WriteOptions {
   author: string;
   /** A file brings its own ids and renames those already taken; otherwise an id names an item. */
   importing: boolean;
+  /** A clipboard view pasted back into its room follows the live assembly. */
+  linkSceneViews: boolean;
   now: number;
 }
 export type WriteRequest = Pick<WriteOptions, "author"> & Partial<Omit<WriteOptions, "author">>;

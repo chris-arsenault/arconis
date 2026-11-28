@@ -1,5 +1,6 @@
 import type { RoomSession } from "../collaboration/room";
 import { LOCAL, isBox } from "../document/types";
+import { sha256 } from "../document/pictures";
 import { worldBounds } from "../document/relations";
 import { offsetPoints } from "../document/geometry";
 import { parse } from "../language/parser";
@@ -41,11 +42,22 @@ export function looksLikeLanguage(text: string) {
   }
 }
 
+async function sceneClipboardHeader(room: string) {
+  const { hex } = await sha256(new TextEncoder().encode(room));
+  return "// Scene views from room " + hex;
+}
+
 /** The selection, with what it holds, in the canvas language with its pictures. */
-export async function selectionText(editor: EditorController, session: RoomSession) {
-  const ids = editor.selectionClosure();
+export async function selectionText(
+  editor: EditorController,
+  session: RoomSession,
+  ids = editor.selectionClosure()
+) {
   if (!ids.length) return "";
-  return session.files.canvas(ids);
+  const content = await session.files.canvas(ids);
+  if (!ids.some((id) => editor.document.get(id)?.type === "view3d")) return content;
+  const header = await sceneClipboardHeader(session.id);
+  return content.replace("\n", "\n" + header + "\n");
 }
 
 async function writeClipboard(text: string) {
@@ -58,7 +70,7 @@ async function writeClipboard(text: string) {
   }
 }
 
-/** Copies the selection. The `copy` event's data is set at once, and the full text follows. */
+/** Copy the selected snapshot, including portable pictures and scene dependencies. */
 export async function copySelection(
   editor: EditorController,
   session: RoomSession,
@@ -66,12 +78,10 @@ export async function copySelection(
 ) {
   const ids = editor.selectionClosure();
   if (!ids.length) return false;
-  if (event?.clipboardData) {
-    event.preventDefault();
-    event.clipboardData.setData("text/plain", await session.files.canvas(ids));
-  }
-  const text = await selectionText(editor, session);
+  event?.preventDefault();
+  const text = await selectionText(editor, session, ids);
   if (!text) return false;
+  event?.clipboardData?.setData("text/plain", text);
   await writeClipboard(text);
   return true;
 }
@@ -127,9 +137,17 @@ export async function pasteLanguage(
   place: PastePlace
 ) {
   const content = /^\s*arconis\s+\d/.test(text) ? text : `arconis 1\n${text}`;
-  const created = await session.files.paste(content, (ids) => {
-    if ("at" in place) centreOn(editor, ids, place.at);
-  });
+  const header = content.split("\n", 2)[1] ?? "";
+  const linkSceneViews =
+    header.startsWith("// Scene views from room ") &&
+    header === (await sceneClipboardHeader(session.id));
+  const created = await session.files.paste(
+    content,
+    (ids) => {
+      if ("at" in place) centreOn(editor, ids, place.at);
+    },
+    linkSceneViews
+  );
   selectCreated(editor, created);
   return created;
 }

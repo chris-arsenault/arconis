@@ -5,6 +5,7 @@ import type { Item } from "../document/types";
 import type { EditorController } from "../editor/controller";
 import { ArchitectureLibrary, ScreenLibrary, type LibraryProps } from "./StencilLibraries";
 import { OutlinePanel } from "./OutlinePanel";
+import { SceneInspector, SceneLibrary } from "./ScenePanels";
 import { WoodLibrary } from "./WoodLibrary";
 import { WoodCutList } from "./WoodLists";
 import { WoodInspector } from "./Woodworking";
@@ -21,6 +22,7 @@ interface ModulePanels {
 }
 
 const PANELS: Record<ModuleId, Partial<ModulePanels>> = {
+  "scene-3d": { library: SceneLibrary, inspector: SceneInspector },
   woodworking: { library: WoodLibrary, tools: WoodCutList, inspector: WoodInspector },
   architecture: { library: ArchitectureLibrary },
   ux: { library: ScreenLibrary },

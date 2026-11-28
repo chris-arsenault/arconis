@@ -1,4 +1,7 @@
 import * as Y from "yjs";
+import { selectedSolids, solidParts, type Solid } from "../document/scene3d";
+import { solidStatement } from "./scenes";
+import { selectItems } from "./readSelection";
 import type { CanvasDocument } from "../document/canvasDocument";
 import { listComments } from "../document/comments";
 import { decks } from "../document/slides";
@@ -6,12 +9,11 @@ import { MODULE_IDS, moduleEnabled } from "../document/modules";
 import { layerSummary, slideSummary, outline } from "./outline";
 import { isBox, type Item } from "../document/types";
 import { LanguageError } from "./lexer";
-import { footprint, intersects, union, type Box } from "../document/layout";
+import { footprint, union, type Box } from "../document/layout";
 import { describeLayout, layoutReport, overlappingPairs } from "../document/layoutReport";
 import { effectiveAppearance } from "../document/appearance";
 import { parse } from "./parser";
 import {
-  chosenItems,
   partStatement,
   discussionStatements,
   itemStatement,
@@ -29,7 +31,7 @@ import { shopReport, connectedParts } from "./woodParts";
 /** More than this in one read asks the reader to narrow it. */
 export const READ_LIMIT = 400;
 
-interface ReadSelection {
+export interface ReadSelection {
   items: string[];
   inside: string;
   area: Box | null;
@@ -59,10 +61,13 @@ export class LanguageSession {
   ) {
     this.baseline = this.snapshot();
     const { items, meta, styles, comments, layers } = document;
-    this.undo = new Y.UndoManager([items, meta, styles, comments, layers, document.wood.records], {
-      trackedOrigins: new Set([this.origin]),
-      captureTimeout: 0,
-    });
+    this.undo = new Y.UndoManager(
+      [items, meta, styles, comments, layers, document.wood.records, document.solidRecords],
+      {
+        trackedOrigins: new Set([this.origin]),
+        captureTimeout: 0,
+      }
+    );
   }
 
   /** Orientation: title, who is here, counts, bounds, styles, an outline and discussions. */
@@ -88,6 +93,14 @@ export class LanguageSession {
       if (moduleEnabled(this.document, "woodworking") || this.document.wood.records.size)
         lines.push(
           `// Woodworking: ${this.document.wood.records.size} physical parts. Read a view or part:<id> for the assembly.`
+        );
+      if (this.document.solids.size)
+        lines.push(
+          "// 3D scenes: " +
+            [...new Set(Array.from(this.document.solids.keys(), (k) => k.split("/")[0]))].join(
+              ", "
+            ) +
+            ". Read a view or scene:<id>."
         );
       lines.push("// Outline:", ...outline(items));
       for (const { deck, slides } of decks(items))
@@ -129,10 +142,28 @@ export class LanguageSession {
       chosen.forEach((item) => this.seen.set(item.id, itemStatement(item, true)));
       const ids = new Set(chosen.map((item) => item.id));
       const comments = listComments(this.document).filter((comment) => ids.has(comment.on));
+      const scenes = [
+        ...chosen,
+        ...request.items
+          .filter((id) => id.startsWith("scene:"))
+          .map((id) => ({ scene: id.slice(6) })),
+      ];
+      const keys = new Set(
+        request.items.filter((id) => id.startsWith("solid:")).map((id) => id.slice(6))
+      );
+      const solids = selectedSolids(this.document.solids, scenes, keys);
+      if (solids.length > READ_LIMIT)
+        throw new LanguageError(
+          "Scene exceeds the bounded read. Name a solid:<scene>/<id> or use export_document."
+        );
       const lines = [
+        ...solids.map(([key, s]) => this.seeSolid(key, s)),
         scaleStatement(this.document.calibration()),
         ...this.panelScales(chosen),
-        ...this.readParts(chosen, request.items),
+        ...this.readParts(chosen, [
+          ...request.items,
+          ...solidParts(solids).map((id) => "part:" + id),
+        ]),
         printItems(chosen, this.document.layerList(), this.document.list()),
         ...discussionStatements(comments),
       ];
@@ -161,10 +192,15 @@ export class LanguageSession {
   /** The whole canvas as a file, when it is small enough to read at once. */
   private readAll() {
     const items = this.document.list();
-    if (items.length > READ_LIMIT || this.document.wood.records.size > READ_LIMIT)
+    if (
+      items.length > READ_LIMIT ||
+      this.document.wood.records.size > READ_LIMIT ||
+      this.document.solids.size > READ_LIMIT
+    )
       throw new LanguageError(
         `The canvas has ${items.length} items and ${this.document.wood.records.size} physical parts; read at most ${READ_LIMIT} at once by naming items, a holder or an area. describe_canvas gives an outline.`
       );
+    this.document.solids.forEach((s, key) => this.seeSolid(key, s));
     items.forEach((item) => this.seen.set(item.id, itemStatement(item, true)));
     const notes = this.overlapNotes(
       items,
@@ -175,6 +211,11 @@ export class LanguageSession {
     return [printCanvas(this.document).trimEnd(), ...shopReport(parts), ...notes].join("\n");
   }
 
+  private seeSolid(key: string, solid: Solid) {
+    const text = solidStatement(key, solid);
+    this.seen.set("solid:" + key, text);
+    return text;
+  }
   private readParts(items: Item[], requested: string[]) {
     const parts = this.document.wood.parts();
     const seeds = items.flatMap((item) => (item.wood ? [item.wood.part] : []));
@@ -203,7 +244,7 @@ export class LanguageSession {
   /** Applies statements as one change: all of them, or none if any is refused or fails. */
   write(text: string) {
     return this.call((now) => {
-      const statements = parse(text);
+      const statements = parse(text, (id) => this.document.get(id)?.type);
       this.refuseStale(statements, now.items);
       let result!: ReturnType<typeof writeStatements>;
       this.document.doc.transact(() => {
@@ -224,6 +265,9 @@ export class LanguageSession {
       const summary = `// Done: ${result.created.length} created, ${result.changed.length} changed, ${result.removed.length} removed.`;
       const parts = this.document.wood.parts();
       const partLines: string[] = [];
+      for (const [key, s] of this.document.solids)
+        if (now.items.get("solid:" + key) !== solidStatement(key, s))
+          partLines.push(this.seeSolid(key, s));
       for (const [id, part] of parts) {
         const key = `part:${id}`,
           text = partStatement(id, part);
@@ -233,7 +277,10 @@ export class LanguageSession {
         }
       }
       for (const key of now.items.keys()) {
-        if (key.startsWith("part:") && !parts.has(key.slice(5))) {
+        if (
+          (key.startsWith("part:") && !parts.has(key.slice(5))) ||
+          (key.startsWith("solid:") && !this.document.solids.has(key.slice(6)))
+        ) {
           this.seen.delete(key);
           partLines.push("// removed " + key);
         }
@@ -286,6 +333,7 @@ export class LanguageSession {
     const items = new Map(this.document.list().map((item) => [item.id, itemStatement(item, true)]));
     for (const [id, part] of this.document.wood.parts())
       items.set(`part:${id}`, partStatement(id, part));
+    for (const [key, s] of this.document.solids) items.set("solid:" + key, solidStatement(key, s));
     const comments = listComments(this.document);
     const discussions = new Map(
       comments
@@ -334,7 +382,7 @@ export class LanguageSession {
     for (const id of targets) {
       const text = now.get(id);
       const seen = this.seen.get(id);
-      if (seen !== undefined && text !== seen && (text !== undefined || id.startsWith("part:")))
+      if (seen !== undefined && text !== seen && (text !== undefined || /^(part|solid):/.test(id)))
         stale.push(text ?? `// removed ${id}`);
     }
     if (stale.length) throw new StaleError(stale);
@@ -356,44 +404,8 @@ export class LanguageSession {
     });
   }
 
-  private select(request: ReadSelection): Item[] {
-    const all = this.document.list();
-    if (request.items?.length) {
-      const missing = request.items.filter(
-        (id) =>
-          !all.some((item) => item.id === id) &&
-          !(id.startsWith("part:") && this.document.wood.records.has(id.slice(5)))
-      );
-      const quoted = missing.map((id) => quote(id)).join(", ");
-      if (missing.length)
-        throw new LanguageError(
-          `No item has the id ${quoted}. Use describe_canvas to discover current item ids, then read again.`
-        );
-      const requestedParts = new Set(
-        request.items.filter((id) => id.startsWith("part:")).map((id) => id.slice(5))
-      );
-      return chosenItems(all, [
-        ...request.items,
-        ...all
-          .filter((item) => item.wood && requestedParts.has(item.wood.part))
-          .map((item) => item.id),
-      ]);
-    }
-    if (request.inside) {
-      if (!all.some((item) => item.id === request.inside))
-        throw new LanguageError(
-          `No item has the id "${request.inside}". Use describe_canvas to discover current holders, then read again.`
-        );
-      return chosenItems(all, [request.inside]);
-    }
-    if (request.area) {
-      const area = request.area;
-      const ids = all
-        .filter((item) => isBox(item) && intersects(footprint(item), area))
-        .map((item) => item.id);
-      return chosenItems(all, ids);
-    }
-    return all;
+  private select(request: ReadSelection) {
+    return selectItems(this.document, request);
   }
 }
 

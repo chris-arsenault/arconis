@@ -55,11 +55,15 @@ export async function readDocumentFile(file: File) {
 export function importDocument(
   document: CanvasDocument,
   content: string,
-  renames: Map<string, string> = new Map(),
-  place: (created: string[]) => void = () => {},
-  stamp = false,
-  origin: unknown = LOCAL
+  options: Partial<{
+    renames: Map<string, string>;
+    place: (ids: string[]) => void;
+    stamp: boolean;
+    origin: unknown;
+    linkSceneViews: boolean;
+  }> = {}
 ) {
+  const { renames, place, stamp, origin = LOCAL, linkSceneViews } = options;
   const statements = parse(content);
   if (!statements.some((statement) => statement.kind === "header"))
     throw new LanguageError("Choose an Arconis canvas file (.arconis).");
@@ -67,15 +71,19 @@ export function importDocument(
   let created: string[] = [];
   const write = () =>
     document.doc.transact(() => {
-      const result = writeStatements(document, statements, { author: "", importing: true });
+      const result = writeStatements(document, statements, {
+        author: "",
+        importing: true,
+        linkSceneViews,
+      });
       created = result.created;
-      if (renames.size) {
+      if (renames?.size) {
         const originals = created.map((id) => document.get(id)!);
         renamePictures(originals, renames).forEach((item, index) => {
           if (item !== originals[index]) document.patch(item.id, { picture: item.picture });
         });
       }
-      place(created);
+      place?.(created);
     }, origin);
   // A file's items keep the editors the file names, rather than whoever opened it; a paste is
   // this person's edit.

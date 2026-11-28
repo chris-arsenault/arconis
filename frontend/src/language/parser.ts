@@ -38,6 +38,8 @@ import {
   type Block,
 } from "./syntax";
 
+import { readSolid } from "./scenes";
+
 const ITEM_TYPES = new Set<string>([
   "node",
   "card",
@@ -46,6 +48,7 @@ const ITEM_TYPES = new Set<string>([
   "band",
   "text",
   "note",
+  "view3d",
   "picture",
   "slide",
   "drawing",
@@ -66,6 +69,10 @@ const SPECIAL: Record<string, (cursor: Cursor, line: number, word: string) => St
     const id = MODULE_IDS.find((name) => cursor.word(name));
     return id ? moduleSetting(cursor, line, id) : edit(cursor, "module", line);
   },
+  solid: (cursor, line) =>
+    ["part", "box", "remove"].includes(cursor.peek(2)?.text)
+      ? readSolid(cursor, line)
+      : edit(cursor, "solid", line),
   woodworking: (cursor, line) => moduleSetting(cursor, line, "woodworking"),
   part: (cursor, line) => {
     const id = cursor.ref("a physical part id");
@@ -194,8 +201,11 @@ function discussion(cursor: Cursor, line: number): Statement {
   return { kind: "discussion", on, resolved, comments, line };
 }
 
-export function parse(source: string): Statement[] {
-  return statements(new Cursor(tokenize(source)), false);
+export function parse(
+  source: string,
+  existingType?: (id: string) => ItemType | undefined
+): Statement[] {
+  return statements(new Cursor(tokenize(source), existingType), false);
 }
 
 /** Statements up to the end of input, or to the closing brace of a block. */
@@ -285,7 +295,7 @@ function edit(cursor: Cursor, ref: string, line: number): EditStatement {
     body: NO_BLOCK,
   };
   names(cursor, statement);
-  statement.attributes = attributes(cursor, false);
+  statement.attributes = attributes(cursor, false, [], cursor.itemType(ref));
   statement.body = block(cursor);
   return statement;
 }
@@ -317,11 +327,14 @@ function itemStatement(cursor: Cursor, inLink: boolean): ItemStatement {
   const word = cursor.token.text;
   const stencilAsId =
     STENCIL_WORDS.has(word) && (type !== "node" || cursor.peek().kind === "string");
-  const drawingId = legacyItemId(cursor);
-  if (cursor.isWord() && (!isAttributeWord(word, cursor.peek()) || stencilAsId || drawingId))
+  if (
+    cursor.isWord() &&
+    (!isAttributeWord(word, cursor.peek(), type) || stencilAsId || legacyItemId(cursor))
+  )
     statement.identity = { kind: "named", id: cursor.next().text };
   names(cursor, statement);
-  statement.attributes = attributes(cursor, inLink || linkAhead(cursor));
+  if (statement.identity.kind === "named") cursor.declaredTypes.set(statement.identity.id, type);
+  statement.attributes = attributes(cursor, inLink || linkAhead(cursor), [], type);
   return statement;
 }
 

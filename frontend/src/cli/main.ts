@@ -3,7 +3,6 @@ import { readFile, writeFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import { CANVAS_OPERATIONS, toolResult } from "../agents/operations";
 import { FileActions } from "./actions";
-import { serveLocalMcp } from "./mcp";
 import { deliveryCli } from "../delivery/cli";
 
 const HELP = `Arconis CLI — local .arconis editing through ordinary shell commands.
@@ -87,6 +86,7 @@ async function main() {
   try {
     if (values.file) await actions.open(values.file, values.create);
     if (name === "mcp") {
+      const { serveLocalMcp } = await import("./mcp");
       await serveLocalMcp(actions);
       serving = true;
       return;

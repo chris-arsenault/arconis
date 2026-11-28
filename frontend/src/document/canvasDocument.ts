@@ -6,29 +6,16 @@ import { CompletedActions } from "./actions";
 import { removalClosure } from "./relations";
 import { canHoldAnything } from "./capabilities";
 import { BASE_LAYER, inLayers, layerOf, orderedLayers, type LayerRecord } from "./layers";
-import { BLANK } from "./itemDefaults";
+import { BLANK, defaultSize } from "./itemDefaults";
 import { readSources } from "./sourceReferences";
 import { readArrangement } from "./arrangement";
 import { readClock } from "./clock";
 import { WoodStore } from "./woodStore";
+import { visibleSolids, type Solid } from "./scene3d";
 import { contentScale, panelCalibration } from "./panelScale";
-import { isWoodView, physicalSize, worldPerInch } from "./woodworking";
+import { isStock, isWoodView, physicalSize, worldPerInch } from "./woodworking";
 import { isCalibration, readCalibration, type Calibration } from "./units";
-export { BLANK } from "./itemDefaults";
-
-/** The size a new item of a type takes when none is given. */
-export function defaultSize(type: ItemType, stencil = "rectangle"): [number, number] {
-  const sizes: Partial<Record<ItemType, [number, number]>> = {
-    note: [190, 170],
-    frame: [320, 220],
-    slide: [1280, 720],
-    card: [260, 72],
-  };
-  if (type === "node" && stencil === "icon") return [64, 64];
-  if (type === "node" && stencil === "junction") return [10, 10];
-  if (type === "node" && stencil === "separator") return [240, 16];
-  return sizes[type] ?? [160, 90];
-}
+export { BLANK, defaultSize } from "./itemDefaults";
 
 export class CanvasDocument {
   readonly actions = new CompletedActions();
@@ -44,6 +31,18 @@ export class CanvasDocument {
   private snapshots = new Map<string, Item>();
   private transacting = false;
   readonly doc = new Y.Doc();
+  readonly solidRecords = this.doc.getMap<Solid>("scene-solids");
+  private visibleSceneRecords: ReadonlyMap<string, Solid> | null = null;
+  get solids(): ReadonlyMap<string, Solid> {
+    if (!this.transacting && this.visibleSceneRecords) return this.visibleSceneRecords;
+    const parts = this.wood.parts();
+    const visible = visibleSolids(this.solidRecords, (id) => {
+      const part = parts.get(id);
+      return !!part && isStock(part);
+    });
+    if (!this.transacting) this.visibleSceneRecords = visible;
+    return visible;
+  }
   readonly wood = new WoodStore(this.doc);
   readonly items = this.doc.getMap<Y.Map<unknown>>("items");
   readonly meta = this.doc.getMap<string>("meta");
@@ -54,15 +53,27 @@ export class CanvasDocument {
   /** A conversation, not an edit, so comments stay out of undo. */
   readonly comments = this.doc.getMap<string>("comments");
   readonly undo = new Y.UndoManager(
-    [this.items, this.meta, this.styles, this.layers, this.wood.records],
+    [this.items, this.meta, this.styles, this.layers, this.wood.records, this.solidRecords],
     {
       trackedOrigins: new Set([LOCAL]),
       captureTimeout: 400,
     }
   );
 
+  readonly sceneRevisions = new Map<string, number>();
   constructor() {
-    this.wood.records.observeDeep(() => this.snapshots.clear());
+    this.solidRecords.observe((event) => {
+      this.visibleSceneRecords = null;
+      this.snapshots.clear();
+      for (const key of event.keysChanged as Set<string>) {
+        const scene = key.split("/")[0];
+        this.sceneRevisions.set(scene, (this.sceneRevisions.get(scene) ?? 0) + 1);
+      }
+    });
+    this.wood.records.observeDeep(() => {
+      this.visibleSceneRecords = null;
+      this.snapshots.clear();
+    });
     this.meta.observe((event) => {
       if (event.keysChanged.has("scale")) this.snapshots.clear();
     });
@@ -133,6 +144,7 @@ export class CanvasDocument {
       look: {},
       ...extras,
     };
+    if (type === "view3d" && !item.scene) item.scene = item.id;
     const active = this.activeLayer;
     // Contributing settles the layer, so a default changed later does not move this person.
     this.chosenLayer = active;
@@ -146,6 +158,7 @@ export class CanvasDocument {
     this.items.set(item.id, record);
     const { name, look, ...fields } = item;
     Object.entries(fields as Record<string, unknown>).forEach(([key, value]) => {
+      if ((key === "scene" || key === "camera") && item.type !== "view3d") return;
       if (value !== undefined) record.set(key, value);
     });
     const text = new Y.Text();
@@ -197,13 +210,14 @@ export class CanvasDocument {
     const stored = record.toJSON() as Partial<Item>;
     // Peers write records, so one without a known shape is left out rather than trusted.
     if (typeof stored.type !== "string") return null;
+
     // Slides once held what was dropped on them; such contents now sit at the top level.
     if (stored.inside && !canHoldAnything(this.items.get(stored.inside)?.get("type")))
       stored.inside = "";
     return {
       ...BLANK,
       ...stored,
-      ...this.woodGeometry(stored),
+      ...this.viewGeometry(stored),
       panelCalibration: panelCalibration(stored),
       id,
       markup: stored.markup ?? stored.type === "highlight",
@@ -213,7 +227,17 @@ export class CanvasDocument {
     } as Item;
   }
 
-  private woodGeometry(stored: Partial<Item>) {
+  private viewGeometry(stored: Partial<Item>) {
+    if (stored.type === "view3d") {
+      const camera = stored.camera ?? BLANK.camera;
+      return {
+        wood: null,
+        camera:
+          camera.focus && !this.solids.has(stored.scene + "/" + camera.focus)
+            ? { ...camera, focus: "" }
+            : camera,
+      };
+    }
     if (!isWoodView(stored.wood)) return { wood: null };
     if (isLink(stored as Item)) return { wood: stored.wood };
     const scale = worldPerInch(this.contentScale(stored.inside ?? "").calibration);

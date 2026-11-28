@@ -1,6 +1,6 @@
 import { WOOD_FIELDS } from "../document/woodworking";
 import { CANVAS_MODULES, MODULE_IDS } from "../document/modules";
-import { BOOKSHELF } from "./woodworkingExample";
+import { BOOKSHELF, BOOKSHELF_SCENE } from "./woodworkingExample";
 
 /** A complete write with caller-chosen ids and four views over the original content. */
 export const BATCH_EXAMPLE = `style component fill #eef0ff line #6554c0
@@ -76,6 +76,19 @@ Example:
 Use module <id> on|off to choose specialist authoring tools for everyone in this canvas. Each switch is independent. Turning a module off preserves its objects and physical records. Whole documents carry module choices. Selections carry their contents only. The original woodworking on|off spelling also works.
 
 ${MODULE_IDS.map((id) => `- ${id} (default ${CANVAS_MODULES[id].defaultEnabled ? "on" : "off"}): ${CANVAS_MODULES[id].detail}`).join("\n")}
+
+## 3D scenes
+Enable the authoring controls with module scene-3d on. A scene is a named collection of solids. A view3d panel shows that collection on the sheet. Several panels can reference it.
+    solid workshop block box 12,3,6 at 0,0,0 rotate 0,0,0
+    view3d overview "Workshop" scene workshop camera 35,24 zoom 1 at 100,100 size 360,240
+    view3d front "Front" scene workshop camera 0,0 zoom 1 at 500,100 size 360,240
+Coordinates are in inches. X points right, Y up, Z toward the front. Position is the center. Rotations apply about X then Y then Z in degrees. Position and rotation default to zero. Restate a solid to replace it, or write solid workshop block remove. Camera angles are yaw,pitch in degrees. Zoom 1 fits the scene. Append focus <solid-id> after zoom to fit and center a detail. Read a panel or scene:<id> to see its geometry, or solid:<scene>/<id> for an individual solid.
+Append align <face> to <solid-id> <face> to a solid to keep its rotated bounding face aligned to another solid in the same scene. Use left/right (X), bottom/top (Y), back/front (Z), once per axis. An aligned axis uses its position coordinate as a signed offset in inches. For a post under a top: solid workshop post part upright rotate 90,0,90 align left to lid left align top to lid bottom align front to lid front.
+Use solid workshop rail part beam at 0,12,0 rotate 0,0,0 to place an existing board or panel. Its X,Y,Z sizes follow physical length, thickness and width, including fitted lengths. Incomplete dimensions are reported in the panel. Place each physical piece once per scene. For a second identical board, declare a second physical part. Use additional view3d panels for camera views of the same assembly.
+
+To add an assembly view and a joint detail to the bookshelf in the woodworking help topic, write:
+
+${BOOKSHELF_SCENE}
 
 ## Woodworking
 

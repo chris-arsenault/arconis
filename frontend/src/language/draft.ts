@@ -13,6 +13,7 @@ import { requestedId, type ItemStatement } from "./syntax";
 import type { Calibration } from "../document/units";
 import { contentScale } from "../document/panelScale";
 import { WoodDraft } from "./woodParts";
+import { SceneDraft } from "./sceneDraft";
 import { setModuleEnabled, type ModuleId } from "../document/modules";
 
 export interface DraftResult {
@@ -26,6 +27,7 @@ export interface DraftResult {
  * `commit`, which writes only the differences, so a write that fails partway changes nothing.
  */
 export class Draft {
+  readonly scenes: SceneDraft;
   readonly wood: WoodDraft;
   readonly items = new Map<string, Item>();
   readonly styles = new Map<string, Look>();
@@ -60,9 +62,11 @@ export class Draft {
 
   constructor(
     readonly document: CanvasDocument,
-    importing: boolean
+    importing: boolean,
+    readonly linkSceneViews = false
   ) {
     this.wood = new WoodDraft(this, importing);
+    this.scenes = new SceneDraft(this, importing);
     for (const item of document.list()) {
       this.items.set(item.id, structuredClone(item));
       this.original.set(item.id, JSON.stringify(item));
@@ -123,6 +127,7 @@ export class Draft {
       subtitle: statement.subtitle.kind === "set" ? statement.subtitle.value : "",
       markup: statement.type === "highlight",
     };
+    if (item.type === "view3d") item.scene = requested || item.id;
     this.add(item, requested);
     return item;
   }

@@ -4,6 +4,7 @@ import { renameItem } from "../document/relations";
 import { newId } from "../document/ids";
 import { listComments } from "../document/comments";
 import { parse } from "../language/parser";
+import { solidStatement } from "../language/scenes";
 import { partStatements, printItems, discussionStatements, quote } from "../language/printer";
 import { writeStatements } from "../language/writer";
 
@@ -43,6 +44,7 @@ export function sectionForInsertion(source: string, destination: CanvasDocument)
     return [
       "arconis 1",
       ...partStatements(copy.wood.parts()),
+      ...Array.from(copy.solids, ([key, solid]) => solidStatement(key, solid)),
       printItems(items),
       ...discussionStatements(threads),
       ...pictures,

@@ -16,6 +16,7 @@ export type ItemType =
   | "band"
   | "text"
   | "note"
+  | "view3d"
   | "picture"
   | "slide"
   | "line"
@@ -189,6 +190,8 @@ export interface SourceReference {
 
 // Arconis: docs/diagrams/repository-links.arconis#item=canvas_model — canonical canvas state, including source references.
 export interface Item {
+  scene: string;
+  camera: import("./scene3d").Camera;
   /** A drawing placement of a physical woodworking part or operation. */
   wood: WoodView | null;
   /** Unique in the canvas. People see and type it, so it is short. */
@@ -293,6 +296,7 @@ const BOX_TYPES = [
   "band",
   "text",
   "note",
+  "view3d",
   "picture",
   "slide",
   "highlight",
@@ -335,6 +339,7 @@ const TYPE_LABELS: Record<ItemType, string> = {
   band: "Band",
   text: "Text",
   note: "Sticky note",
+  view3d: "3D view",
   picture: "Picture",
   slide: "Slide",
   line: "Line",

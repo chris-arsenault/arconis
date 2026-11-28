@@ -25,3 +25,14 @@ frame detail "Joint detail" at 750,0 {
   node left_end "Left upright" depicts left_post end at 910,70
   rail_end -> left_end "#12 screw" as screw_detail depicts fixing edge
 }`;
+
+/** Adds two cameras over the assembly already drawn in BOOKSHELF. */
+export const BOOKSHELF_SCENE = `module scene-3d on
+part left_post board length "30 in"
+part right_post board length "30 in"
+solid shelf lid part top
+solid shelf left part left_post rotate 90,0,90 align top to lid bottom align left to lid left align front to lid front
+solid shelf right part right_post rotate 90,0,90 align top to lid bottom align right to lid right align front to lid front
+solid shelf beam part rail rotate 90,0,0 align left to left right align front to left front align top to lid bottom
+view3d overview "Bookshelf" scene shelf at 0,530 size 440,320
+view3d joint "Joint" scene shelf camera 65,20 zoom 2 focus left at 470,530 size 350,270`;

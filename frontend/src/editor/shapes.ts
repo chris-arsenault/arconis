@@ -7,10 +7,11 @@ import { defaultFields } from "./styleClipboard";
 import { newClockFields } from "./clocks";
 
 /** What a click on the canvas makes: a node of a stencil, or an item of another type. */
-export type Shape = Stencil | "note" | "text" | "frame" | "slide" | "clock";
+export type Shape = Stencil | "note" | "text" | "frame" | "slide" | "clock" | "view3d";
 export type Tool = Shape | "select" | "pan" | "draw" | "markup" | "connect" | "measure";
 
 const SHAPE_MODULES: Readonly<Partial<Record<string, ModuleId>>> = {
+  view3d: "scene-3d",
   service: "architecture",
   database: "architecture",
   cloud: "architecture",

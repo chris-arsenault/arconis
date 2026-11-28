@@ -71,6 +71,7 @@ export class WoodDraft {
   readonly parts: Map<string, WoodPart>;
   readonly aliases = new Map<string, string>();
   private readonly imported = new Set<string>();
+  private readonly clipboardParts = new Map<string, Extract<Statement, { kind: "part" }>>();
   constructor(
     private readonly draft: Draft,
     private readonly importing: boolean
@@ -79,6 +80,13 @@ export class WoodDraft {
     this.parts = new Map(this.before);
   }
   declare(s: Extract<Statement, { kind: "part" }>) {
+    if (this.draft.linkSceneViews) {
+      this.clipboardParts.set(s.id, s);
+      return;
+    }
+    this.applyDeclaration(s);
+  }
+  private applyDeclaration(s: Extract<Statement, { kind: "part" }>) {
     let id = s.id;
     if (this.importing) {
       if (this.imported.has(id)) throw new LanguageError(`Repeated physical part ${id}.`, s.line);
@@ -125,6 +133,7 @@ export class WoodDraft {
     combineParts(this.parts, from, to, line);
     this.parts.delete(from);
     this.repoint(from, to);
+    this.draft.scenes.repoint(from, to);
   }
   private repoint(from: string, to: string) {
     const aliases = new Map([[from, to]]);
@@ -142,12 +151,20 @@ export class WoodDraft {
     const scale = worldPerInch(this.draft.contentScale(item.inside).calibration);
     return physicalSize(this.parts, item.wood, scale);
   }
+  importedPart(id: string) {
+    if (!this.imported.has(id)) throw new LanguageError("Missing imported part " + id + ".");
+    return this.aliases.get(id) ?? id;
+  }
   private resolveImports() {
     for (const source of this.imported) {
       const id = this.aliases.get(source) ?? source;
       const part = this.parts.get(id)!;
       for (const key of WOOD_REFS)
-        if (part.facts[key] && !this.imported.has(part.facts[key]))
+        if (
+          part.facts[key] &&
+          !this.imported.has(part.facts[key]) &&
+          !(this.draft.linkSceneViews && this.parts.has(part.facts[key]))
+        )
           throw new LanguageError(
             `Imported part ${source} needs the declaration of ${part.facts[key]}.`
           );
@@ -155,12 +172,28 @@ export class WoodDraft {
     }
   }
   finish(sized: Set<string>) {
+    if (this.draft.linkSceneViews) {
+      for (const id of this.draft.created) {
+        const view = this.draft.items.get(id)?.wood;
+        if (view) this.restoreClipboardPart(view.part);
+      }
+    }
     this.resolveImports();
     for (const [id, part] of this.parts) {
       const error = checkPart(id, part, this.parts);
       if (error) throw new LanguageError(error);
     }
     this.projectViews(sized);
+  }
+  /** Restore missing parts only for explicitly pasted 2D depictions. */
+  private restoreClipboardPart(id: string) {
+    if (this.parts.has(id)) return;
+    const declaration = this.clipboardParts.get(id);
+    if (!declaration) throw new LanguageError("Missing imported part " + id + ".");
+    this.applyDeclaration(declaration);
+    const restored = this.parts.get(id)!;
+    for (const key of WOOD_REFS)
+      if (restored.facts[key]) this.restoreClipboardPart(restored.facts[key]);
   }
   projectViews(sized: Set<string>) {
     for (const item of this.draft.items.values()) this.finishView(item, sized);
@@ -181,7 +214,7 @@ export class WoodDraft {
   }
   private bindImportedView(item: Item) {
     if (!item.wood) return;
-    if (this.importing && this.draft.created.includes(item.id)) {
+    if (this.importing && !this.draft.linkSceneViews && this.draft.created.includes(item.id)) {
       if (!this.imported.has(item.wood.part))
         throw new LanguageError(`Missing imported part ${item.wood.part}.`);
       item.wood = { ...item.wood, part: this.aliases.get(item.wood.part) ?? item.wood.part };
