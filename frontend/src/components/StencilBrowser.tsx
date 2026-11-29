@@ -38,9 +38,11 @@ export function StencilBrowser({ editor }: Readonly<{ editor: EditorController }
       />
       <div className="stencil-groups">
         <ShapeLibrary {...props} title="Basics" />
-        {modulePanels(editor.document, "library").map(({ id, Panel: Library }) => (
-          <Library key={id} {...props} />
-        ))}
+        {(["library", "iconLibrary"] as const).flatMap((slot) =>
+          modulePanels(editor.document, slot).map(({ id, Panel: Library }) => (
+            <Library key={slot + ":" + id} {...props} />
+          ))
+        )}
         {search && <p className="stencil-empty">No stencils match.</p>}
       </div>
     </div>

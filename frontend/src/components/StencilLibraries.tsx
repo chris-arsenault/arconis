@@ -211,7 +211,10 @@ export function ScreenLibrary({ editor, sections, search }: Readonly<LibraryProp
 }
 
 export function ArchitectureLibrary(props: Readonly<LibraryProps>) {
-  const { editor, sections, search } = props;
+  return <ShapeLibrary {...props} title="Architecture" />;
+}
+
+export function IconLibraries({ editor, sections, search }: Readonly<LibraryProps>) {
   const version = useSyncExternalStore(subscribeIcons, iconsVersion);
   useEffect(() => void loadIcons(), []);
   useEffect(() => {
@@ -233,45 +236,42 @@ export function ArchitectureLibrary(props: Readonly<LibraryProps>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [version]
   );
+  if (search)
+    return (
+      <div className="stencil-grid">
+        <IconButtons editor={editor} entries={icons} armedKey={armedKey} />
+      </div>
+    );
   return (
     <>
-      <ShapeLibrary {...props} title="Architecture" />
-      {search ? (
-        <div className="stencil-grid">
-          <IconButtons editor={editor} entries={icons} armedKey={armedKey} />
-        </div>
-      ) : (
-        <>
-          {[
-            { title: "Infrastructure", entries: infrastructure },
-            { title: "Technology", entries: technology },
-          ].map(({ title, entries }) => (
-            <RailSection
-              key={title}
-              id={title}
-              count={0}
-              title={title}
-              detail={LIBRARY_DETAILS[title]}
-              open={sections.open[title]}
-              onToggle={sections.toggle}
-            >
-              <div className="stencil-grid">
-                <IconButtons editor={editor} entries={entries} armedKey={armedKey} />
-              </div>
-            </RailSection>
-          ))}
-          {ICON_VENDORS.map((vendor) => (
-            <VendorGroup
-              key={vendor}
-              editor={editor}
-              vendor={vendor}
-              version={version}
-              open={sections.open[vendor]}
-              onToggle={sections.toggle}
-            />
-          ))}
-        </>
-      )}
+      {[
+        { title: "Infrastructure", entries: infrastructure },
+        { title: "Technology", entries: technology },
+      ].map(({ title, entries }) => (
+        <RailSection
+          key={title}
+          id={title}
+          count={0}
+          title={title}
+          detail={LIBRARY_DETAILS[title]}
+          open={sections.open[title]}
+          onToggle={sections.toggle}
+        >
+          <div className="stencil-grid">
+            <IconButtons editor={editor} entries={entries} armedKey={armedKey} />
+          </div>
+        </RailSection>
+      ))}
+      {ICON_VENDORS.map((vendor) => (
+        <VendorGroup
+          key={vendor}
+          editor={editor}
+          vendor={vendor}
+          version={version}
+          open={sections.open[vendor]}
+          onToggle={sections.toggle}
+        />
+      ))}
     </>
   );
 }
