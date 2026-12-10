@@ -10,7 +10,7 @@ locals {
   mcp_resource               = "https://${local.relay_hostname}/mcp"
   accounts_audience          = "https://${local.relay_hostname}/api"
   # Signing out of Auth0 returns to the site, so the next sign-in asks again.
-  sign_out_url = "${local.auth0_sign_in}/v2/logout?client_id=${data.auth0_client.web.client_id}&returnTo=${urlencode("${local.site_origin}/")}"
+  sign_out_url = "${local.auth0_sign_in}/v2/logout?client_id=${auth0_client.web.client_id}&returnTo=${urlencode("${local.site_origin}/")}"
 }
 
 
@@ -135,7 +135,7 @@ module "accounts_api" {
     SITE_ORIGIN                = local.site_origin
     DELIVERY_MCP_RESOURCE      = local.delivery_mcp_resource
     DELIVERY_ISSUER            = local.auth0_issuer
-    DELIVERY_CLI_CLIENT        = data.auth0_client.web.client_id
+    DELIVERY_CLI_CLIENT        = auth0_client.web.client_id
     DELIVERY_ACCOUNTS_AUDIENCE = local.accounts_audience
   }
 
