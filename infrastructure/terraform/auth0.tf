@@ -44,36 +44,35 @@ removed {
   }
 }
 
-# The browser and CLI use the same public client. Auth0's Native type enables the device grant.
+# Ahara adopts this existing public client into ahara-infra so all products share one first-party
+# application under the Auth0 free tier. A direct lookup lets this stack detach ownership cleanly
+# before switching to the platform SSM parameter /ahara/auth0/app-client-id.
+data "auth0_client" "web" {
+  name = "Arconis"
+}
 
-resource "auth0_client" "web" {
-  name                = "Arconis"
-  description         = "The Arconis site."
-  app_type            = "native"
-  is_first_party      = true
-  oidc_conformant     = true
-  grant_types         = ["authorization_code", "refresh_token", "urn:ietf:params:oauth:grant-type:device_code"]
-  callbacks           = ["${local.site_origin}/"]
-  allowed_logout_urls = ["${local.site_origin}/"]
-  web_origins         = [local.site_origin]
-  allowed_origins     = [local.site_origin]
-
-  jwt_configuration {
-    alg = "RS256"
-  }
-
-  refresh_token {
-    expiration_type = "expiring"
-    rotation_type   = "rotating"
+removed {
+  from = auth0_client.web
+  lifecycle {
+    destroy = false
   }
 }
 
-resource "auth0_client_credentials" "web" {
-  client_id             = auth0_client.web.client_id
-  authentication_method = "none"
+removed {
+  from = auth0_client_credentials.web
+  lifecycle {
+    destroy = false
+  }
 }
 
-# The accounts API behind the ALB. The Arconis application is granted access for its users.
+removed {
+  from = auth0_connection_client.web
+  lifecycle {
+    destroy = false
+  }
+}
+
+# The accounts API behind the ALB. The shared Ahara application is granted access for its users.
 resource "auth0_resource_server" "accounts" {
   identifier           = local.accounts_audience
   name                 = "Arconis accounts"
@@ -92,7 +91,7 @@ resource "auth0_resource_server" "accounts" {
 }
 
 resource "auth0_client_grant" "web_accounts" {
-  client_id    = auth0_client.web.client_id
+  client_id    = data.auth0_client.web.client_id
   audience     = auth0_resource_server.accounts.identifier
   scopes       = []
   subject_type = "user"
@@ -145,16 +144,6 @@ removed {
   }
 }
 
-# Each application owns only its own association, so another product's access survives deploys.
-import {
-  to = auth0_connection_client.web
-  id = "${data.auth0_connection.accounts.id}::${auth0_client.web.client_id}"
-}
-
-resource "auth0_connection_client" "web" {
-  connection_id = data.auth0_connection.accounts.id
-  client_id     = auth0_client.web.client_id
-}
 removed {
   from = auth0_action.require_activation
   lifecycle {
