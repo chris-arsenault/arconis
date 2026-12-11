@@ -495,9 +495,10 @@ proxy starts a stopped relay through the existing budget-aware `RelayControl.sta
 The proxy keeps no canvas or session state and never retries writes. Bare load-balancer failures
 become MCP explanations for stopped, starting, stopping or budget-limited relays; a lost response
 leaves an edit's outcome unverified. Healthy requests do not query control status or usage.
-Protected-resource metadata points MCP clients at the Ahara Auth0 tenant. Connectors register there and the
-person signs in and consents; `relay/accessTokens.ts` accepts only the tenant's tokens whose audience is
-this endpoint ([ADR-0015](adr/0015-auth0-accounts-and-connector-sign-in.md)). Opening a room adds a peer in the
+Protected-resource metadata points MCP clients at the shared Ahara Cognito pool. Agents sign in there by
+client ID metadata document with only the MCP address. The ALB validates every token before Arconis sees
+it, and `relay/accessTokens.ts` only reads the caller from it
+([ADR-0021](adr/0021-shared-ahara-cognito-pool.md)). Opening a room adds a peer in the
 relay's memory (`relay/serverPeer.ts`) that joins like a browser, receives the canvas from someone there
 and carries a language session (`relay/agentSession.ts`). `open_room` joins ordinary rooms
 with a peer or a retained agent session. Agent peers do not count
@@ -542,22 +543,18 @@ by the existing website module; the #cli page selects the current build revision
 Expected refusals use MCP's `isError` flag and explain the supported next action. Unexpected tool
 faults return an error reference and log matching structured diagnostics through `relay/errors.ts`;
 they do not claim a failed edit changed nothing. The reporter does not attach bearer headers, room
-links or tool arguments. Token validation distinguishes invalid bearers (401) from an unavailable
-verifier (503). HTTP and transport faults also reach the reporter. Alloy forwards the relay's journal
+links or tool arguments. HTTP and transport faults also reach the reporter. Alloy forwards the relay's journal
 to Ahara's private log gateway and shared Loki stack, so shipped diagnostics survive relay replacement.
 
 ## Accounts
 
 `accounts/` is the server side, and `account/` the browser's ([ADR-0012](adr/0012-accounts-and-encrypted-workspaces.md),
-[ADR-0015](adr/0015-auth0-accounts-and-connector-sign-in.md),
-[ADR-0019](adr/0019-shared-ahara-identities.md)). Ahara-infra owns the shared database connection
-and verification Action. It adopts the existing `arconis` connection without changing user subjects
-or passwords. Products enable their own clients additively and retain independent API audiences
-and grants. The browser signs in with the authorization code flow and PKCE (`account/auth.ts`,
-through `oidc-client-ts`), explicitly selecting the runtime-configured shared connection for the
-accounts API's audience. The ALB validates those tokens and that audience on
-`/api/*`. Sign-up verifies the email by a code before
-completion; sign-in and password resets use Auth0's pages.
+[ADR-0021](adr/0021-shared-ahara-cognito-pool.md)). Accounts are the shared Ahara Cognito pool's.
+The browser signs in with the authorization code flow and PKCE (`account/auth.ts`, through
+`oidc-client-ts`), sending the relay host as the RFC 8707 resource on both requests so it becomes
+the token's audience. The ALB validates the issuer, that audience, `arconis` in `ahara_apps` and the
+token use on `/api/*`. Sign-up, sign-in and password resets use the pool's managed login pages. The
+Delivery CLI signs in with the same client through a loopback redirect (`delivery/login.ts`).
 
 `protocol/account.ts` owns shared HTTP metadata contracts. AccountStore checks outbound request bodies
 against them and decodes unknown replies into its used projections; AccountsApi checks each endpoint's
@@ -587,7 +584,7 @@ Account deletion marks the existing profile before enumeration; publication and
 rename transactions reject that marker. Cleanup is retryable, and the marker remains after
 profile removal to reject writes from still-valid tokens. Frozen cleanup references remain until
 their stored objects are deleted, so storage failures can be retried. Deletion removes only Arconis
-data; the API has no shared-identity deletion capability or Auth0 Management API credentials.
+data; the API has no shared-identity deletion capability or pool administration credentials.
 
 `components/WorkBrowser.tsx` serves both home and account-panel discovery, grouping room identities
 while keeping local/account actions separate. Saved copies and reusable layouts are private
@@ -597,10 +594,6 @@ to the account; room access continues through the existing room link and passwor
 Canonical selected canvas text and pictures use the existing private S3 bucket; metadata uses
 DynamoDB. Insertion assigns fresh identities, preserves internal references, materializes named
 appearance and reuses the existing file/paste operation as one Undo without importing room metadata.
-
-The platform's `services/auth0-actions/require-verified-email.js` refuses sign-in to the shared
-connection until the email is verified. Platform email templates identify the requesting app and
-explain that password resets affect the shared account.
 
 ## Limitations
 

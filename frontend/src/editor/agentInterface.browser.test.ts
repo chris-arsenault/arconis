@@ -40,7 +40,7 @@ async function hostedAgent() {
   const gateway = new AgentGateway(
     fixture.relay,
     { resource: "https://relay.example/mcp", issuer: "https://auth.example/" },
-    () => Promise.resolve({ user: "local-test", clientId: "test", scopes: ["edit:rooms"] }),
+    () => Promise.resolve({ user: "local-test", clientId: "test" }),
     Date.now,
     { ...storage, read: (hash) => Promise.resolve(fixture.picture(hash)?.bytes ?? null) },
     baseUrl()

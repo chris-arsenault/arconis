@@ -1,22 +1,22 @@
 /** MCP discovery and authentication contracts shared by the relay and its control proxy. */
 export interface McpConfig {
-  /** The canonical MCP endpoint and the access token audience. */
+  /** The access token audience: the relay host's origin, registered with the Ahara pool. */
   resource: string;
-  /** The sign-in service's issuer URL. */
+  /** The Ahara Cognito pool's issuer URL. */
   issuer: string;
 }
 
 export interface Caller {
   user: string;
   clientId: string;
-  scopes: string[];
 }
 export type TokenVerifier = (token: string) => Promise<Caller | null>;
 
 export const MCP_PATH = "/mcp";
 /** The control Lambda forwards here through the ALB's relay rule. */
 export const MCP_RELAY_PATH = "/mcp/relay";
-export const SCOPES = ["edit:rooms", "offline_access"];
+/** Agents sign in with the pool's standard scopes; the ALB decides access by audience and app. */
+export const SCOPES = ["openid", "profile", "email"];
 
 /** Discovery remains available from the control Lambda while the relay is stopped. */
 export function resourceMetadata(config: McpConfig) {

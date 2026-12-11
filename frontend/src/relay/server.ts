@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { attachRelay } from "./attach";
-import { accessTokenVerifier } from "./accessTokens";
+import { tokenCaller } from "./accessTokens";
 import { AgentGateway } from "./mcpHttp";
 import type { McpConfig } from "../protocol/mcp";
 import { Relay, TICK_MS } from "./relay";
@@ -45,7 +45,7 @@ function agentGateway() {
   return new AgentGateway(
     () => relay,
     config,
-    accessTokenVerifier(config),
+    tokenCaller,
     Date.now,
     agentPictureStorage(allowedOrigin, () => relay),
     allowedOrigin,

@@ -1,37 +1,23 @@
-import { createRemoteJWKSet, errors, jwtVerify } from "jose";
-import type { McpConfig, TokenVerifier } from "../protocol/mcp";
+import type { Caller } from "../protocol/mcp";
 
 /**
- * Accepts only access tokens the Ahara Auth0 tenant issued for this MCP endpoint. Auth0 puts the
- * requested resource in `aud`, so a token meant for any other API is refused.
+ * Reads the caller from an access token the ALB has already validated. Every listener rule that
+ * forwards a request carrying an Authorization header to Arconis first runs jwt-validation against
+ * the Ahara pool (issuer, audience, app and token use), so a token that reaches this code is
+ * genuine. Requests without one reach Arconis only to receive the sign-in challenge.
  */
-export function accessTokenVerifier(config: McpConfig): TokenVerifier {
-  const keys = createRemoteJWKSet(new URL(".well-known/jwks.json", config.issuer));
-  return async (token) => {
-    try {
-      const { payload } = await jwtVerify(token, keys, {
-        issuer: config.issuer,
-        audience: config.resource,
-        algorithms: ["RS256"],
-      });
-      if (typeof payload.sub !== "string") return null;
-      const scopes = typeof payload.scope === "string" ? payload.scope.split(" ") : [];
-      const clientId = typeof payload.azp === "string" ? payload.azp : "";
-      return { user: payload.sub, clientId, scopes };
-    } catch (error) {
-      if (error instanceof errors.JOSEError && TOKEN_REFUSALS.has(error.code)) return null;
-      throw error;
-    }
-  };
+export function tokenCaller(token: string): Promise<Caller | null> {
+  const payload = token.split(".")[1];
+  if (!payload) return Promise.resolve(null);
+  try {
+    const claims = JSON.parse(Buffer.from(payload, "base64url").toString()) as Record<
+      string,
+      unknown
+    >;
+    if (typeof claims.sub !== "string" || !claims.sub) return Promise.resolve(null);
+    const clientId = typeof claims.client_id === "string" ? claims.client_id : "";
+    return Promise.resolve({ user: claims.sub, clientId });
+  } catch {
+    return Promise.resolve(null);
+  }
 }
-
-/** A refused bearer is different from an unavailable key service or an internal verifier fault. */
-const TOKEN_REFUSALS = new Set([
-  "ERR_JWT_EXPIRED",
-  "ERR_JWT_CLAIM_VALIDATION_FAILED",
-  "ERR_JWS_SIGNATURE_VERIFICATION_FAILED",
-  "ERR_JWS_INVALID",
-  "ERR_JWT_INVALID",
-  "ERR_JOSE_ALG_NOT_ALLOWED",
-  "ERR_JWKS_NO_MATCHING_KEY",
-]);

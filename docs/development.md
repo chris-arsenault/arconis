@@ -46,7 +46,7 @@ Run these from the repository root:
 | Command             | Purpose                                                                       |
 | ------------------- | ----------------------------------------------------------------------------- |
 | `make ci`           | Lint, types, unit/protocol tests, source formatting and Terraform formatting. |
-| `make build`        | Build the site, relay, control Lambda, accounts API and Auth0 Action.         |
+| `make build`        | Build the site, relay, control Lambda and accounts API.                       |
 | `make test-browser` | Run independent-context browser journeys against local fixtures.              |
 | `make format`       | Apply the frontend Prettier formatting rules.                                 |
 
@@ -64,8 +64,7 @@ pnpm test:browser src/editor/helpReference.browser.test.ts
 
 Local and hosted CI use the same ESLint configuration, including type-aware TypeScript rules
 and Ahara's custom rules. Source JavaScript and JSX also receive the TypeScript-extension rule;
-the ESLint configuration itself remains JavaScript. Auth0's post-login action keeps its required
-runtime async signature even though its current body performs synchronous checks.
+the ESLint configuration itself remains JavaScript.
 
 ## Focus a test run
 

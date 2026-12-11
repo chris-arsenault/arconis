@@ -43,15 +43,14 @@ module "frontend" {
     transport = "relay"
     relayUrl  = "https://${local.relay_hostname}"
 
-    # Sign-in is the Ahara Auth0 tenant's, for the accounts API.
-    authAuthority  = local.auth0_issuer
-    authClientId   = auth0_client.web.client_id
-    authConnection = data.auth0_connection.accounts.name
-    authAudience   = local.accounts_audience
-    authSignOutUrl = local.sign_out_url
+    # Sign-in is the shared Ahara Cognito pool's, for the relay host.
+    authAuthority  = local.auth_issuer
+    authClientId   = module.cognito_app.client_id
+    authResource   = local.auth_resource
+    authSignOutUrl = local.site_sign_out_url
 
     # Shown to signed-in people so they can connect an agent.
-    mcpUrl = local.mcp_resource
+    mcpUrl = local.mcp_url
   }
 }
 

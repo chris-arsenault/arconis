@@ -223,8 +223,8 @@ resource "aws_launch_template" "relay" {
     picture_bucket     = module.frontend.bucket_name
     accounts_function  = module.accounts_api.function_name
     max_uptime_minutes = local.max_uptime_minutes
-    mcp_resource       = local.mcp_resource
-    auth_issuer        = local.auth0_issuer
+    mcp_resource       = local.auth_resource
+    auth_issuer        = local.auth_issuer
     alloy_config = templatefile("${path.module}/templates/relay_alloy.alloy.tpl", {
       loki_push_url = "http://${data.aws_instance.log_gateway.private_ip}:3100/loki/api/v1/push"
     })
@@ -341,6 +341,64 @@ resource "aws_lb_target_group" "relay" {
     timeout             = 5
     path                = "/health"
     matcher             = "200"
+  }
+}
+
+# MCP requests that carry a token pass jwt-validation before reaching the control Lambda (398) or,
+# through the control Lambda's forward, the relay (399). Without a token they fall through to the
+# control and relay rules, which answer only with the sign-in challenge. Arconis code reads the
+# caller from the token without checking it again.
+locals {
+  mcp_signed_in = {
+    control = { priority = 398, path = "/mcp", target = aws_lb_target_group.control.arn }
+    relay   = { priority = 399, path = "/mcp/relay", target = aws_lb_target_group.relay.arn }
+  }
+}
+
+resource "aws_lb_listener_rule" "mcp_signed_in" {
+  for_each = local.mcp_signed_in
+
+  listener_arn = module.ctx.alb.listener_arn
+  priority     = each.value.priority
+
+  condition {
+    host_header {
+      values = [local.relay_hostname]
+    }
+  }
+  condition {
+    path_pattern {
+      values = [each.value.path]
+    }
+  }
+  condition {
+    http_header {
+      http_header_name = "Authorization"
+      values           = ["*"]
+    }
+  }
+
+  action {
+    type = "jwt-validation"
+
+    jwt_validation {
+      issuer        = local.auth_issuer
+      jwks_endpoint = module.ctx.cognito.jwks
+
+      dynamic "additional_claim" {
+        for_each = local.auth_claims
+        content {
+          name   = additional_claim.value.name
+          format = additional_claim.value.format
+          values = additional_claim.value.values
+        }
+      }
+    }
+  }
+
+  action {
+    type             = "forward"
+    target_group_arn = each.value.target
   }
 }
 
@@ -493,8 +551,8 @@ module "control" {
     OVERRIDE_PARAMETER = aws_ssm_parameter.budget_override.name
     ALERT_PARAMETER    = aws_ssm_parameter.last_alert.name
     ALARM_TOPIC_ARN    = nonsensitive(data.aws_ssm_parameter.alarm_topic.value)
-    MCP_RESOURCE       = local.mcp_resource
-    AUTH_ISSUER        = local.auth0_issuer
+    MCP_RESOURCE       = local.auth_resource
+    AUTH_ISSUER        = local.auth_issuer
     FEEDBACK_BUCKET    = aws_s3_bucket.feedback.id
   }
 

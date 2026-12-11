@@ -21,12 +21,13 @@ import {
 import { deliveryFailure, deliveryRequest } from "../delivery/http";
 import { deliveryMcp } from "../delivery/mcp";
 import { deleteDeliveryUser, s3Delivery } from "../delivery/s3";
-import { accessTokenVerifier } from "../relay/accessTokens";
+import { tokenCaller } from "../relay/accessTokens";
 
 const TableName = process.env.TABLE_NAME ?? "";
 const Bucket = process.env.BUCKET_NAME ?? "";
-const deliveryResource = process.env.DELIVERY_MCP_RESOURCE ?? "";
-const deliveryIssuer = process.env.DELIVERY_ISSUER ?? "";
+// One audience for the relay host: the accounts API, the relay MCP and Delivery's MCP.
+const deliveryResource = process.env.AUTH_RESOURCE ?? "";
+const deliveryIssuer = process.env.AUTH_ISSUER ?? "";
 const siteOrigin = process.env.SITE_ORIGIN ?? "";
 const LINK_SECONDS = 300;
 
@@ -97,16 +98,12 @@ const table: AccountTable = {
   },
 };
 
-const verifyDelivery = delivery
-  ? accessTokenVerifier({ resource: deliveryResource, issuer: deliveryIssuer })
+const handleDeliveryMcp = delivery
+  ? deliveryMcp(delivery, deliveryResource, deliveryIssuer, async (token) => {
+      const caller = await tokenCaller(token);
+      return caller && !(await table.isDeleting(caller.user)) ? caller : null;
+    })
   : null;
-const handleDeliveryMcp =
-  delivery && verifyDelivery
-    ? deliveryMcp(delivery, deliveryResource, deliveryIssuer, async (token) => {
-        const caller = await verifyDelivery(token);
-        return caller && !(await table.isDeleting(caller.user)) ? caller : null;
-      })
-    : null;
 
 const api = new AccountsApi(
   table,
@@ -232,8 +229,9 @@ async function publicDelivery(event: AlbEvent, body: string) {
   if (delivery && event.path === "/delivery/cli" && event.httpMethod === "GET") {
     return response(200, {
       issuer: deliveryIssuer,
-      clientId: process.env.DELIVERY_CLI_CLIENT,
-      audience: process.env.DELIVERY_ACCOUNTS_AUDIENCE,
+      clientId: process.env.CLI_CLIENT_ID,
+      resource: deliveryResource,
+      redirectUri: process.env.CLI_REDIRECT_URI,
     });
   }
   return null;

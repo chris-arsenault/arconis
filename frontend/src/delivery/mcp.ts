@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { accessTokenVerifier } from "../relay/accessTokens";
-import { deliveryDiscoveryPath, deliveryScope, type DeliveryService } from "./hosted";
+import { tokenCaller } from "../relay/accessTokens";
+import { SCOPES } from "../protocol/mcp";
+import { deliveryDiscoveryPath, type DeliveryService } from "./hosted";
 import { operations } from "./actions";
 import { deliveryInstructions } from "./review";
 import { uploadSchema } from "./hosted";
@@ -133,7 +134,7 @@ export function deliveryMcp(
   service: DeliveryService,
   resource: string,
   issuer: string,
-  verify = accessTokenVerifier({ resource, issuer })
+  verify = tokenCaller
 ) {
   const metadataUrl = new URL(deliveryDiscoveryPath, resource).href;
   const challenge = () =>
@@ -146,7 +147,7 @@ export function deliveryMcp(
       return Response.json({
         resource,
         authorization_servers: [issuer],
-        scopes_supported: [deliveryScope, "offline_access"],
+        scopes_supported: SCOPES,
         bearer_methods_supported: ["header"],
         resource_name: "Arconis Delivery",
       });
@@ -154,11 +155,6 @@ export function deliveryMcp(
     if (!authorization?.startsWith("Bearer ")) return challenge();
     const caller = await verify(authorization.slice(7));
     if (!caller) return challenge();
-    if (!caller.scopes.includes(deliveryScope))
-      return Response.json(
-        { error: "The connector needs the edit:delivery scope." },
-        { status: 403 }
-      );
     return executeCall(request, service, caller.user);
   };
 }

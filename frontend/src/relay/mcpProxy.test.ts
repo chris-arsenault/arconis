@@ -16,9 +16,7 @@ function toolText(body: string) {
 }
 
 const verify: TokenVerifier = (token) =>
-  Promise.resolve(
-    token === "alice" ? { user: "user-alice", clientId: "agents", scopes: ["edit:rooms"] } : null
-  );
+  Promise.resolve(token === "alice" ? { user: "user-alice", clientId: "agents" } : null);
 
 function event(method = "tools/call", params: object = {}): AlbRequest {
   return {

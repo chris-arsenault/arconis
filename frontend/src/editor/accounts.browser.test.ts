@@ -48,7 +48,7 @@ const commit = (page: Page) =>
       response.status() === 200
   );
 
-it("selects the configured shared connection in the browser's authorization request", async () => {
+it("asks the Ahara pool for a token bound to the relay in the browser's authorization request", async () => {
   const context = await browser.newContext(VIEWPORT);
   try {
     const page = await open(context, createRoomId());
@@ -62,8 +62,8 @@ it("selects the configured shared connection in the browser's authorization requ
     );
     await press(page, "Sign in or create an account");
     const parameters = new URL((await authorization).url()).searchParams;
-    expect(parameters.get("connection")).toBe("shared-ahara");
-    expect(parameters.get("audience")).toBe(fixture.config.authAudience);
+    expect(parameters.get("resource")).toBe(fixture.config.authResource);
+    expect(parameters.get("scope")).toBe("openid email profile");
     expect(parameters.get("response_type")).toBe("code");
     expect(parameters.get("code_challenge_method")).toBe("S256");
     expect(errors).toEqual([]);

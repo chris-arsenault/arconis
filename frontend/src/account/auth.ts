@@ -1,20 +1,18 @@
 import { UserManager, WebStorageStateStore } from "oidc-client-ts";
 
 export interface AccountConfig {
-  /** The Ahara Auth0 tenant's issuer, where accounts live. */
+  /** The Ahara Cognito pool's issuer, where accounts live. */
   authAuthority: string;
   authClientId: string;
-  /** The shared Ahara user connection, provided by deployment configuration. */
-  authConnection: string;
-  /** The accounts API, which access tokens are issued for. */
-  authAudience: string;
-  /** Auth0's sign-out, which returns to the site. */
+  /** The relay host's origin, which access tokens are issued for (RFC 8707 resource). */
+  authResource: string;
+  /** The pool's sign-out, which returns to the site. */
   authSignOutUrl: string;
   /** Where the accounts API is reached. */
   relayUrl: string;
 }
 
-/** What the account needs from sign-in. Signing in, signing up and activation happen at Auth0. */
+/** What the account needs from sign-in. Signing in and signing up happen on the Ahara pool's pages. */
 export interface Auth {
   /** Finishes a sign-in the browser has just come back from, if it has. */
   completeSignIn(): Promise<void>;
@@ -43,11 +41,11 @@ export function oidcAuth(config: AccountConfig): Auth {
     client_id: config.authClientId,
     redirect_uri: home,
     response_type: "code",
-    // offline_access gives a rotating refresh token, so a session outlives one access token.
-    scope: "openid email profile offline_access",
-    // Universal Login otherwise chooses among the application's enabled databases, including
-    // the tenant's default. Login, sign-up and recovery use the same shared Ahara users.
-    extraQueryParams: { audience: config.authAudience, connection: config.authConnection },
+    // Cognito returns a refresh token with every code exchange, so a session outlives one access
+    // token. The resource, sent on both requests, puts the relay host in the token's aud.
+    scope: "openid email profile",
+    extraQueryParams: { resource: config.authResource },
+    extraTokenParams: { resource: config.authResource },
     userStore: new WebStorageStateStore({ store: localStorage }),
     automaticSilentRenew: false,
     loadUserInfo: false,

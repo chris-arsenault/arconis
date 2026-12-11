@@ -31,7 +31,6 @@ export { headSchema, type Head } from "./project";
 export const deliveryApiPath = "/api/delivery";
 export const deliveryMcpPath = "/delivery/mcp";
 export const deliveryDiscoveryPath = "/.well-known/oauth-protected-resource/delivery/mcp";
-export const deliveryScope = "edit:delivery";
 export type Grant = { url: string; headers: Record<string, string> };
 export interface DeliveryStorage {
   list(user: string): Promise<Head[]>;

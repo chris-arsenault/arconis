@@ -10,8 +10,6 @@ Planned-but-not-built work. Each item is a positive assertion of future-state be
 - Keep lines routed around items from crossing or overlapping one another where they can run apart.
 - Let agents add pictures.
 - Let a person grant an assistant read-only access to a room.
-- Let connectors register through client metadata documents as well as dynamic client registration,
-  once a released Auth0 Terraform provider sets dynamic registration by metadata document.
 - Check a diagram's repository links from the CLI: report `source` paths missing from the checkout,
   linked items with no matching `Arconis:` backlink comment, and backlink comments that name an
   item or diagram that no longer exists, so a repository can run the check in CI.

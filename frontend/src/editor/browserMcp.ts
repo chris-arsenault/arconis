@@ -9,10 +9,7 @@ export async function connectAgent() {
   const gateway = new AgentGateway(
     fixture.relay,
     { resource: "https://relay.example/mcp", issuer: "https://auth.example/" },
-    (token) =>
-      Promise.resolve(
-        token === "local-test" ? { user: "artist", clientId: "test", scopes: ["edit:rooms"] } : null
-      )
+    (token) => Promise.resolve(token === "local-test" ? { user: "artist", clientId: "test" } : null)
   );
   const server = createServer((request, response) => {
     void gateway.handle(request, response).then((handled) => {

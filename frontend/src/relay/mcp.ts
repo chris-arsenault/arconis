@@ -150,8 +150,6 @@ function registerWorkspaces(
   storage: AgentWorkspaceStorage | null
 ) {
   const account = () => {
-    if (!owner.scopes.includes("edit:rooms"))
-      throw new LanguageError("Reconnect Arconis with permission to edit rooms.");
     if (!storage) throw new LanguageError("Account workspace storage is unavailable.");
     return storage(owner.user);
   };

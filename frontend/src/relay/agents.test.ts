@@ -12,11 +12,11 @@ function loggedEvents() {
 }
 
 describe("signing in", () => {
-  it("challenges an agent without a valid token and points it at Auth0 to sign in", async () => {
+  it("challenges an agent without a token and points it at the Ahara pool to sign in", async () => {
     const response = await fetch(`${base}/mcp`, { method: "POST", body: "{}" });
     expect(response.status).toBe(401);
     expect(response.headers.get("www-authenticate")).toBe(
-      'Bearer resource_metadata="https://relay.example/.well-known/oauth-protected-resource/mcp", scope="edit:rooms offline_access"'
+      'Bearer resource_metadata="https://relay.example/.well-known/oauth-protected-resource/mcp", scope="openid profile email"'
     );
     const resource = (await (
       await fetch(`${base}/.well-known/oauth-protected-resource/mcp`)

@@ -21,7 +21,7 @@ it("imports with web semantics and undo, and exports portable encrypted pictures
     new AgentGateway(
       () => relay,
       config,
-      () => Promise.resolve({ user: "user-alice", clientId: "agents", scopes: [] }),
+      () => Promise.resolve({ user: "user-alice", clientId: "agents" }),
       Date.now,
       {
         read: (hash) => Promise.resolve(stored.get(hash) ?? null),

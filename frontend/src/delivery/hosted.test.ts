@@ -286,9 +286,7 @@ it("opens an inline project and preserves its history in subsequent portable exp
 
 function mcpCalls(service: DeliveryService) {
   const mcp = deliveryMcp(service, base + "/delivery/mcp", base + "/", (token) =>
-    Promise.resolve(
-      token === "fixture" ? { user: "author", clientId: "web", scopes: ["edit:delivery"] } : null
-    )
+    Promise.resolve(token === "fixture" ? { user: "author", clientId: "web" } : null)
   );
   const rpc = async (method: string, params: object) => {
     const response = await mcp(

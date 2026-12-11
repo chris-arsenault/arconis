@@ -8,7 +8,7 @@ import { SNSClient, PublishCommand } from "@aws-sdk/client-sns";
 import { GetParameterCommand, PutParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
 import { RelayControl, capacityState } from "./control";
 import { McpProxy, type AlbRequest } from "./mcpProxy";
-import { accessTokenVerifier } from "./accessTokens";
+import { tokenCaller } from "./accessTokens";
 import { FeedbackApi } from "./feedback";
 import { feedbackStorage } from "./feedbackStorage";
 
@@ -109,7 +109,7 @@ const mcpConfig = {
 };
 const mcp = new McpProxy(
   mcpConfig,
-  accessTokenVerifier(mcpConfig),
+  tokenCaller,
   () => control.status(),
   fetch,
   () => control.start()

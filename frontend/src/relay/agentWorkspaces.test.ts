@@ -43,12 +43,7 @@ function workspaceGateway(storage: ReturnType<typeof accounts>) {
     new AgentGateway(
       () => relay,
       config,
-      (token) =>
-        Promise.resolve({
-          user: token === "read-only" ? "alice" : token,
-          clientId: "agent",
-          scopes: token === "read-only" ? [] : ["edit:rooms"],
-        }),
+      (token) => Promise.resolve({ user: token, clientId: "agent" }),
       Date.now,
       null,
       "https://arconis.test",
@@ -83,7 +78,6 @@ it("saves and reopens a linked diagram after relay session loss with no browser"
   workspaceGateway(storage);
   expect(relay.peopleIn(room_id)).toBe(0);
   expect((await tool("open_workspace", { workspace_id }, "bob")).isError).toBe(true);
-  expect((await tool("open_workspace", { workspace_id }, "read-only")).isError).toBe(true);
   const opened = await tool("open_workspace", { workspace_id });
   expect(opened.isError).toBe(false);
   const reopenedSession = opened.structuredContent?.session_id;

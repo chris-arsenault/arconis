@@ -83,7 +83,6 @@ beforeEach(async () => {
           ? {
               user: TOKENS[token],
               clientId: token === "otherClient" ? "other" : "agents",
-              scopes: [],
             }
           : null
       ),

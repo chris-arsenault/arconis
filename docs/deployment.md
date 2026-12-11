@@ -14,15 +14,17 @@ Ahara admission lives in `ahara-infra/infrastructure/terraform/control/project-a
 - The control Lambda behind `/control/*`, `/mcp` and protected-resource discovery on the same host,
   and its SSM parameters. MCP requests forward through the ALB to `/mcp/relay`; WebSocket traffic
   continues directly to the relay.
-- Arconis in the shared Ahara Auth0 tenant (`auth0.tf`): the site's
-  application and the accounts API it is granted, the MCP API with its default grant for registered
-  connectors, and an additive association with the shared user connection. The provider reads
-  Ahara's credential from `/ahara/auth0/*`; the tenant, shared connection and verification Action,
-  email templates, branding and `auth.ahara.io` belong to ahara-infra.
+- Arconis on the shared Ahara Cognito pool (`cognito.tf`): the public PKCE client the site and the
+  Delivery CLI share, its `/ahara/auth-trigger/clients/arconis` parameter, and the JWT claims every
+  token-carrying ALB rule on the relay host requires. The `arconis` registry entry and its resource
+  server belong to ahara-auth; the pool and its domain to ahara-infra. `auth0.tf` only detaches the
+  former Auth0 applications from state until Ahara deletes the tenant.
 - Accounts: a DynamoDB table, a private bucket of saved workspaces, and the API behind `/api/*` on the
-  relay's host, whose ALB rule validates Auth0 tokens for the accounts API.
-- Agents: the relay executes MCP at `/mcp/relay` and reads the tenant's issuer from its boot script, and the website's
-  runtime configuration names the MCP address for the account panel.
+  relay's host, whose ALB rule validates pool tokens for the relay host.
+- Agents: the relay executes MCP at `/mcp/relay` and reads the pool's issuer from its boot script, and the website's
+  runtime configuration names the MCP address for the account panel. `/mcp`, `/mcp/relay` and
+  `/delivery/mcp` requests carrying a token pass jwt-validation (rules 397–399); requests without
+  one reach Arconis only for the sign-in challenge.
 - The website, through Ahara's `website` module: private S3 with S3-managed encryption, behind
   CloudFront and ACM TLS, at `arconis.ahara.io`.
 - Runtime configuration, delivered to browsers as `config.js`.
@@ -37,13 +39,8 @@ Run infrastructure deployment through the shared CI/CD workflow. Local validatio
 test fixtures exercise application behavior without deploying or calling real AWS services.
 The [development guide](development.md) lists those checks.
 
-The shared-identity ownership cutover runs Arconis first: its `removed` blocks detach the
-connection, exclusive client list, verification Action and binding without destroying them.
-Its additive client association imports the existing membership. Ahara-infra then imports the
-same connection, Action and binding and publishes `/ahara/auth0/connection-id` and
-`/ahara/auth0/connection-name` for new consumers. Review both CI plans in this order; the
-connection and Action must be retained in place. No user migration is involved. Arconis uses a
-direct connection lookup so its first deployment does not depend on the new platform parameters.
+A new Cognito client signs in only after ahara-infra's next apply, which folds its parameter into
+the trigger's client map and gives it managed login branding.
 
 Each feedback submission occupies `submissions/<feedback-id>/report.json` in the feedback bucket,
 plus `canvas.png` when the person opted in. The JSON includes client diagnostics and the server's

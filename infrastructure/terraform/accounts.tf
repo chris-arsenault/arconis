@@ -1,4 +1,4 @@
-# Accounts: Ahara's Auth0 connection holds shared identities; the ALB validates Arconis API tokens. DynamoDB holds
+# Accounts: the shared Ahara Cognito pool holds identities; the ALB validates Arconis API tokens. DynamoDB holds
 # profiles and workspace records, and a private bucket holds the workspaces.
 
 locals {
@@ -7,10 +7,7 @@ locals {
   accounts_listener_priority = 409
   accounts_table_arn         = aws_dynamodb_table.accounts.arn
   workspaces_bucket          = "arconis-workspaces-${data.aws_caller_identity.current.account_id}"
-  mcp_resource               = "https://${local.relay_hostname}/mcp"
-  accounts_audience          = "https://${local.relay_hostname}/api"
-  # Signing out of Auth0 returns to the site, so the next sign-in asks again.
-  sign_out_url = "${local.auth0_sign_in}/v2/logout?client_id=${auth0_client.web.client_id}&returnTo=${urlencode("${local.site_origin}/")}"
+  mcp_url                    = "https://${local.relay_hostname}/mcp"
 }
 
 
@@ -130,13 +127,13 @@ module "accounts_api" {
   reserved_concurrent_executions = 5
 
   environment = {
-    TABLE_NAME                 = aws_dynamodb_table.accounts.name
-    BUCKET_NAME                = aws_s3_bucket.workspaces.id
-    SITE_ORIGIN                = local.site_origin
-    DELIVERY_MCP_RESOURCE      = local.delivery_mcp_resource
-    DELIVERY_ISSUER            = local.auth0_issuer
-    DELIVERY_CLI_CLIENT        = auth0_client.web.client_id
-    DELIVERY_ACCOUNTS_AUDIENCE = local.accounts_audience
+    TABLE_NAME       = aws_dynamodb_table.accounts.name
+    BUCKET_NAME      = aws_s3_bucket.workspaces.id
+    SITE_ORIGIN      = local.site_origin
+    AUTH_RESOURCE    = local.auth_resource
+    AUTH_ISSUER      = local.auth_issuer
+    CLI_CLIENT_ID    = module.cognito_app.client_id
+    CLI_REDIRECT_URI = local.cli_redirect_uri
   }
 
   depends_on = [aws_iam_role_policy.accounts, aws_iam_role_policy_attachment.accounts_vpc]
@@ -161,8 +158,8 @@ resource "aws_lb_target_group_attachment" "accounts" {
   depends_on       = [aws_lambda_permission.accounts]
 }
 
-# The ALB validates each Auth0 token before the API sees the request, and only for this API: a
-# connector's token for the MCP endpoint does not open it.
+# The ALB validates each token before the API sees the request: issued by the Ahara pool for the
+# relay host, to an account Arconis admits (local.auth_claims in cognito.tf).
 resource "aws_lb_listener_rule" "accounts" {
   listener_arn = module.ctx.alb.listener_arn
   priority     = local.accounts_listener_priority
@@ -182,13 +179,16 @@ resource "aws_lb_listener_rule" "accounts" {
     type = "jwt-validation"
 
     jwt_validation {
-      issuer        = local.auth0_issuer
-      jwks_endpoint = "${local.auth0_sign_in}/.well-known/jwks.json"
+      issuer        = local.auth_issuer
+      jwks_endpoint = module.ctx.cognito.jwks
 
-      additional_claim {
-        format = "string-array"
-        name   = "aud"
-        values = [local.accounts_audience]
+      dynamic "additional_claim" {
+        for_each = local.auth_claims
+        content {
+          name   = additional_claim.value.name
+          format = additional_claim.value.format
+          values = additional_claim.value.values
+        }
       }
     }
   }
