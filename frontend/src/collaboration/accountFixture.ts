@@ -37,8 +37,8 @@ function signInPage(query: URLSearchParams) {
 
 /**
  * Test-only: the real accounts API over memory, and a stand-in for the sign-in service the site
- * uses (Auth0 directly), so the real OIDC library runs unchanged. Passwords are
- * the one thing here that only real Auth0 checks.
+ * uses (the Ahara Cognito pool), so the real OIDC library runs unchanged. Passwords are
+ * the one thing here that only the real pool checks.
  */
 export function accountFixture(base: () => string) {
   const objects = new Map<string, Buffer>();
@@ -159,7 +159,7 @@ function signInStandIn(base: () => string) {
     if (path === "/oidc/authorize") return void authorize(request, response);
     if (path === "/oidc/token") return void exchange(request, response);
     if (path === "/oidc/jwks") return json(response, 200, { keys: [] });
-    // Signing out returns to the site, as Auth0 does.
+    // Signing out returns to the site, as the pool's logout endpoint does.
     if (path === "/oidc/logout")
       return redirect(response, `${new URL(request.headers.referer ?? base()).origin}/`);
     json(response, 404, {});

@@ -17,8 +17,7 @@ Ahara admission lives in `ahara-infra/infrastructure/terraform/control/project-a
 - Arconis on the shared Ahara Cognito pool (`cognito.tf`): the public PKCE client the site and the
   Delivery CLI share, its `/ahara/auth-trigger/clients/arconis` parameter, and the JWT claims every
   token-carrying ALB rule on the relay host requires. The `arconis` registry entry and its resource
-  server belong to ahara-auth; the pool and its domain to ahara-infra. `auth0.tf` only detaches the
-  former Auth0 applications from state until Ahara deletes the tenant.
+  server belong to ahara-auth; the pool and its domain to ahara-infra.
 - Accounts: a DynamoDB table, a private bucket of saved workspaces, and the API behind `/api/*` on the
   relay's host, whose ALB rule validates pool tokens for the relay host.
 - Agents: the relay executes MCP at `/mcp/relay` and reads the pool's issuer from its boot script, and the website's

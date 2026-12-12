@@ -123,7 +123,7 @@ export class AgentGateway {
     return true;
   }
 
-  /** RFC 9728: Auth0 is where agents register and sign in for this endpoint. */
+  /** RFC 9728: the Ahara Cognito pool is where agents sign in for this endpoint. */
   resourceMetadata() {
     return resourceMetadata(this.config);
   }

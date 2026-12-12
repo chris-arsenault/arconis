@@ -33,7 +33,7 @@ once, by an operator copy to the Cognito account the owner identifies.
 ## Consequences
 
 - People sign in with their Ahara account and the pool's pages; Auth0 accounts do not carry over.
-- Arconis's former Auth0 applications and APIs leave Terraform state without deletion and go with
-  the tenant when Ahara retires Auth0.
+- Arconis's former Auth0 applications and APIs left Terraform state without deletion and were
+  deleted with the tenant when Ahara retired Auth0.
 - A token for another Ahara product, or from an account the registry refuses, never reaches
   Arconis.
