@@ -12,18 +12,18 @@ Ahara admission lives in `ahara-infra/infrastructure/terraform/control/project-a
 - The relay: an Auto Scaling group behind the shared ALB at `relay.arconis.ahara.io`, its
   S3 bucket of relay code, and its security group and role.
 - The control Lambda behind `/control/*`, `/mcp` and protected-resource discovery on the same host,
-  and its SSM parameters. MCP requests forward through the ALB to `/mcp/relay`; WebSocket traffic
-  continues directly to the relay.
+  and its SSM parameters. MCP requests forward through the ALB to `/mcp/relay`. WebSocket traffic
+  goes directly to the relay.
 - Arconis on the shared Ahara Cognito pool (`cognito.tf`): the public PKCE client the site and the
   Delivery CLI share, its `/ahara/auth-trigger/clients/arconis` parameter, and the JWT claims every
-  token-carrying ALB rule on the relay host requires. The `arconis` registry entry and its resource
-  server belong to ahara-auth; the pool and its domain to ahara-infra.
+  token-carrying ALB rule on the relay host requires. The `arconis` registry entry and resource
+  servers belong to ahara-auth. The pool and its domain belong to ahara-infra.
 - Accounts: a DynamoDB table, a private bucket of saved workspaces, and the API behind `/api/*` on the
   relay's host, whose ALB rule validates pool tokens for the relay host.
-- Agents: the relay executes MCP at `/mcp/relay` and reads the pool's issuer from its boot script, and the website's
-  runtime configuration names the MCP address for the account panel. `/mcp`, `/mcp/relay` and
-  `/delivery/mcp` requests carrying a token pass jwt-validation (rules 397–399); requests without
-  one reach Arconis only for the sign-in challenge.
+- Agents: the website's runtime configuration names `/mcp` for the account panel. The control
+  Lambda advertises public CIMD and sends clients to Cognito for sign-in and token exchange. ALB
+  rules 397–399 check the pool issuer and the connector audience, `/mcp` for relay tools and
+  `/delivery/mcp` for Delivery tools. Requests without a token receive the sign-in challenge.
 - The website, through Ahara's `website` module: private S3 with S3-managed encryption, behind
   CloudFront and ACM TLS, at `arconis.ahara.io`.
 - Runtime configuration, delivered to browsers as `config.js`.

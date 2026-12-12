@@ -1,12 +1,13 @@
 # Arconis on the shared Ahara Cognito pool (ahara/INTEGRATION.md, Step 6).
 #
-# One audience covers the relay host: the accounts API, the relay MCP and Delivery's MCP. The
-# ahara-auth app registry entry `arconis` registers it as a resource server, so tokens requested
-# with `resource = auth_resource` carry it as aud. Every ALB rule that forwards an Authorization
-# header requires that aud, `arconis` in ahara_apps, and an access token (local.auth_claims).
-#
-# Chat agents (claude.ai, ChatGPT) sign in through the pool's shared CIMD client with only the
-# MCP address; nothing here is per-agent.
+# ahara-auth registers the account API audience and the full MCP URLs as Cognito resources, and
+# serves the shared OAuth discovery document (/ahara-auth/agent-issuer) that advertises public
+# CIMD ("none") while pointing authorization and token exchange straight at Cognito. The ALB
+# checks the Cognito pool issuer and the route's audience.
+
+data "aws_ssm_parameter" "agent_issuer" {
+  name = "/ahara-auth/agent-issuer"
+}
 
 locals {
   auth_resource     = "https://${local.relay_hostname}"
@@ -14,12 +15,22 @@ locals {
   cli_redirect_uri  = "http://localhost:8976/callback"
   cognito_app_key   = "arconis"
   site_sign_out_url = "https://${module.ctx.cognito.domain}/logout?client_id=${module.cognito_app.client_id}&logout_uri=${urlencode("${local.site_origin}/")}"
+  mcp_oauth_issuer  = nonsensitive(data.aws_ssm_parameter.agent_issuer.value)
+  delivery_mcp_url  = "${local.auth_resource}/delivery/mcp"
 
-  auth_claims = [
-    { name = "aud", format = "single-string", values = [local.auth_resource] },
+  app_claims = [
     { name = "ahara_apps", format = "string-array", values = [local.cognito_app_key] },
     { name = "token_use", format = "single-string", values = ["access"] },
   ]
+  auth_claims = concat([
+    { name = "aud", format = "single-string", values = [local.auth_resource] },
+  ], local.app_claims)
+  mcp_auth_claims = concat([
+    { name = "aud", format = "single-string", values = [local.mcp_url] },
+  ], local.app_claims)
+  delivery_mcp_auth_claims = concat([
+    { name = "aud", format = "single-string", values = [local.delivery_mcp_url] },
+  ], local.app_claims)
 }
 
 # The site and the Delivery CLI (loopback redirect) share one public PKCE client.

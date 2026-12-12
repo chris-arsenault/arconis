@@ -127,8 +127,8 @@ compatible assistant client. There is no assistant chat built into the canvas.
 
 1. Sign in to Arconis and open the account panel.
 2. Under **Connect Claude or ChatGPT**, copy **Server address**.
-3. Add a custom remote MCP connector in your assistant client using that address. Leave manual
-   OAuth settings empty; follow Ahara's sign-in and consent prompts.
+3. Add a custom remote MCP connector using that address. In Claude, select **Use Claude's
+   published identity** if it asks how to sign in. Follow Ahara's sign-in and consent prompts.
 4. Give the assistant an ordinary room link, ask it to open an existing saved workspace, or ask it
    to create a diagram.
 

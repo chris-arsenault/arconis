@@ -1,8 +1,8 @@
 /** MCP discovery and authentication contracts shared by the relay and its control proxy. */
 export interface McpConfig {
-  /** The access token audience: the relay host's origin, registered with the Ahara pool. */
+  /** The full MCP URL, registered as an access token audience with the Ahara pool. */
   resource: string;
-  /** The Ahara Cognito pool's issuer URL. */
+  /** The issuer URL for the connector's OAuth discovery metadata. */
   issuer: string;
 }
 

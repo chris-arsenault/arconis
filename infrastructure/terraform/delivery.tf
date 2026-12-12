@@ -32,7 +32,7 @@ resource "aws_lb_listener_rule" "delivery_mcp_signed_in" {
       jwks_endpoint = module.ctx.cognito.jwks
 
       dynamic "additional_claim" {
-        for_each = local.auth_claims
+        for_each = local.delivery_mcp_auth_claims
         content {
           name   = additional_claim.value.name
           format = additional_claim.value.format

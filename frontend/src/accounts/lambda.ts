@@ -25,9 +25,11 @@ import { tokenCaller } from "../relay/accessTokens";
 
 const TableName = process.env.TABLE_NAME ?? "";
 const Bucket = process.env.BUCKET_NAME ?? "";
-// One audience for the relay host: the accounts API, the relay MCP and Delivery's MCP.
+// The CLI uses the account API audience and the pool's OIDC issuer.
 const deliveryResource = process.env.AUTH_RESOURCE ?? "";
 const deliveryIssuer = process.env.AUTH_ISSUER ?? "";
+const mcpResource = process.env.MCP_RESOURCE ?? "";
+const mcpIssuer = process.env.MCP_OAUTH_ISSUER ?? "";
 const siteOrigin = process.env.SITE_ORIGIN ?? "";
 const LINK_SECONDS = 300;
 
@@ -98,12 +100,13 @@ const table: AccountTable = {
   },
 };
 
-const handleDeliveryMcp = delivery
-  ? deliveryMcp(delivery, deliveryResource, deliveryIssuer, async (token) => {
-      const caller = await tokenCaller(token);
-      return caller && !(await table.isDeleting(caller.user)) ? caller : null;
-    })
-  : null;
+const handleDeliveryMcp =
+  delivery && mcpResource && mcpIssuer
+    ? deliveryMcp(delivery, mcpResource, mcpIssuer, async (token) => {
+        const caller = await tokenCaller(token);
+        return caller && !(await table.isDeleting(caller.user)) ? caller : null;
+      })
+    : null;
 
 const api = new AccountsApi(
   table,

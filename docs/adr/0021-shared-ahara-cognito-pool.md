@@ -14,18 +14,20 @@ token checkers; products read the caller from tokens they already passed.
 
 ## Decision
 
-Arconis is the registry app `arconis`, open to every account. Its one resource,
-`https://relay.arconis.ahara.io`, is the audience of every token for the relay host: the
-accounts API, the relay MCP and Delivery's MCP. The site and the Delivery CLI share one public
-PKCE client and send that resource on the authorization and token requests. The CLI signs in
-through a loopback redirect at `http://localhost:8976/callback`.
+Arconis is the registry app `arconis`, open to every account. The site and the Delivery CLI
+share one public PKCE client and use `https://relay.arconis.ahara.io` as the account API audience.
+The CLI signs in through a loopback redirect at `http://localhost:8976/callback`. Each MCP
+connector uses its full URL as its audience, including `/mcp` or `/delivery/mcp`. Cognito
+registers all three resources.
 
 Every ALB rule that forwards a request with an Authorization header runs jwt-validation first:
 pool issuer, `aud` equal to the resource, `arconis` in `ahara_apps`, `token_use` access. MCP
 requests without a token reach Arconis only to receive the sign-in challenge, so the relay keeps
 its own `WWW-Authenticate` response without a CloudFront edge in front of its WebSockets.
-Protected resource metadata names the pool's issuer. Scope checks are removed; access is the
-registry's decision.
+Protected resource metadata names `ahara-auth`'s shared OAuth discovery issuer
+(`/ahara-auth/agent-issuer`). That metadata advertises the public-client method `none` for CIMD,
+which Claude requires and Cognito's OIDC discovery omits, and points clients directly to Cognito
+for authorization and token exchange. The registry decides app access.
 
 Accounts keep their data keyed by the token subject. Data held under former Auth0 subjects moves
 once, by an operator copy to the Cognito account the owner identifies.

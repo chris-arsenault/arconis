@@ -132,6 +132,8 @@ module "accounts_api" {
     SITE_ORIGIN      = local.site_origin
     AUTH_RESOURCE    = local.auth_resource
     AUTH_ISSUER      = local.auth_issuer
+    MCP_OAUTH_ISSUER = local.mcp_oauth_issuer
+    MCP_RESOURCE     = local.delivery_mcp_url
     CLI_CLIENT_ID    = module.cognito_app.client_id
     CLI_REDIRECT_URI = local.cli_redirect_uri
   }

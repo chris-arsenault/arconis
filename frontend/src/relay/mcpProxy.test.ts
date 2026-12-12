@@ -47,6 +47,25 @@ it("keeps discovery and sign-in challenges available without a running relay", a
   expect(upstream).not.toHaveBeenCalled();
 });
 
+it("publishes the exact MCP URL and shared Ahara agent discovery issuer", async () => {
+  vi.stubEnv("MCP_RESOURCE", "https://relay.example/mcp");
+  vi.stubEnv("AUTH_ISSUER", "https://api.account.example");
+  try {
+    const { handler } = await import("./lambda");
+    const discovery = await handler({
+      path: "/.well-known/oauth-protected-resource/mcp",
+      httpMethod: "GET",
+    });
+    expect(discovery.statusCode).toBe(200);
+    expect(JSON.parse(discovery.body)).toMatchObject({
+      resource: "https://relay.example/mcp",
+      authorization_servers: ["https://api.account.example"],
+    });
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
 it("starts through existing control and serves discovery while the relay boots", async () => {
   const upstream = vi.fn<typeof fetch>(() =>
     Promise.resolve(new Response("Unavailable", { status: 503 }))

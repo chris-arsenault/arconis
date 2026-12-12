@@ -223,8 +223,8 @@ resource "aws_launch_template" "relay" {
     picture_bucket     = module.frontend.bucket_name
     accounts_function  = module.accounts_api.function_name
     max_uptime_minutes = local.max_uptime_minutes
-    mcp_resource       = local.auth_resource
-    auth_issuer        = local.auth_issuer
+    mcp_resource       = local.mcp_url
+    auth_issuer        = local.mcp_oauth_issuer
     alloy_config = templatefile("${path.module}/templates/relay_alloy.alloy.tpl", {
       loki_push_url = "http://${data.aws_instance.log_gateway.private_ip}:3100/loki/api/v1/push"
     })
@@ -386,7 +386,7 @@ resource "aws_lb_listener_rule" "mcp_signed_in" {
       jwks_endpoint = module.ctx.cognito.jwks
 
       dynamic "additional_claim" {
-        for_each = local.auth_claims
+        for_each = local.mcp_auth_claims
         content {
           name   = additional_claim.value.name
           format = additional_claim.value.format
@@ -551,8 +551,8 @@ module "control" {
     OVERRIDE_PARAMETER = aws_ssm_parameter.budget_override.name
     ALERT_PARAMETER    = aws_ssm_parameter.last_alert.name
     ALARM_TOPIC_ARN    = nonsensitive(data.aws_ssm_parameter.alarm_topic.value)
-    MCP_RESOURCE       = local.auth_resource
-    AUTH_ISSUER        = local.auth_issuer
+    MCP_RESOURCE       = local.mcp_url
+    AUTH_ISSUER        = local.mcp_oauth_issuer
     FEEDBACK_BUCKET    = aws_s3_bucket.feedback.id
   }
 

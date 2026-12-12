@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { DeliveryClient } from "./client";
 import { DeliveryService, newProject, type DeliveryStorage, type Head } from "./hosted";
 import { deliveryFailure, deliveryRequest } from "./http";
@@ -10,6 +10,37 @@ import { hostedActor } from "./hosted";
 const base = "http://localhost";
 const data = (value: unknown) =>
   value as { structuredContent: { data: unknown }; isError?: boolean };
+
+it("publishes Delivery's exact connector URL and preserves the CLI's account API audience", async () => {
+  vi.stubEnv("AUTH_RESOURCE", "https://relay.example");
+  vi.stubEnv("AUTH_ISSUER", "https://cognito.example/pool");
+  vi.stubEnv("MCP_RESOURCE", "https://relay.example/delivery/mcp");
+  vi.stubEnv("MCP_OAUTH_ISSUER", "https://api.account.example");
+  try {
+    const { handler } = await import("../accounts/lambda");
+    const discovery = await handler({
+      path: "/.well-known/oauth-protected-resource/delivery/mcp",
+      httpMethod: "GET",
+    });
+    if (!("statusCode" in discovery)) throw new Error("Expected an ALB discovery response");
+    expect(discovery.statusCode).toBe(200);
+    expect(JSON.parse(discovery.body)).toMatchObject({
+      resource: "https://relay.example/delivery/mcp",
+      authorization_servers: ["https://api.account.example"],
+    });
+
+    const cli = await handler({ path: "/delivery/cli", httpMethod: "GET" });
+    if (!("statusCode" in cli)) throw new Error("Expected an ALB CLI response");
+    expect(cli.statusCode).toBe(200);
+    expect(JSON.parse(cli.body)).toMatchObject({
+      resource: "https://relay.example",
+      issuer: "https://cognito.example/pool",
+    });
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
 function fixture() {
   const heads = new Map<string, { head: Head; etag: string }>();
   const objects = new Map<string, Uint8Array>();
