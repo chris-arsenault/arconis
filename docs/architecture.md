@@ -487,6 +487,10 @@ sign-in challenges and availability explanations work while the relay is stopped
 `relay/mcpProxy.ts` validates the existing bearer and forwards each request through the ALB to
 `/mcp/relay`, where `relay/mcpHttp.ts` validates the bearer again and executes MCP. The forwarding
 path has the same authentication and room-session ownership checks as direct relay requests.
+Ahara API keys reach the same `/mcp` on `mcp.arconis.ahara.io`, which the ahara-auth edge fronts
+so the relay host's WebSockets stay off CloudFront. The edge swaps the key for a key-issuer JWT and
+adds `X-Ahara-Auth: key`. ALB key rules check that token on the MCP host and again on
+`/mcp/relay`, and the proxy forwards the marker with the bearer (`infrastructure/terraform/mcp.tf`).
 `protocol/mcp.ts` owns shared discovery metadata and authentication contracts without importing
 the relay's MCP server or document tools into the control Lambda. `agents/contract.ts`
 and `agents/roomTools.ts` supply shared tool schemas for cold-start discovery; they

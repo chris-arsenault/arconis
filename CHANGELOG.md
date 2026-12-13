@@ -4,6 +4,10 @@ All notable user-visible changes are recorded here.
 
 ## Unreleased
 
+- Assistants and scripts can connect to hosted MCP with an Ahara API key at
+  `https://mcp.arconis.ahara.io/mcp`, without signing in.
+  [Connect with an Ahara API key](docs/agents.md#connect-with-an-ahara-api-key)
+
 - The **3D** module adds canvas panels with independent cameras over shared solids. Place
   boxes and woodworking stock, align their faces, and orbit or zoom into a detail. Browser
   and MCP edits update the same scenes.

@@ -135,6 +135,14 @@ compatible assistant client. There is no assistant chat built into the canvas.
 For the deployed application, the server is `https://relay.arconis.ahara.io/mcp`. The account
 panel supplies the configured address for the environment you are using.
 
+### Connect with an Ahara API key
+
+Scripts and agents that cannot complete a sign-in can use an Ahara API key instead. Create a key
+for Arconis in the Ahara account app at `account.ahara.io`, then point the MCP client at
+`https://mcp.arconis.ahara.io/mcp` with the header `Authorization: Bearer ahara_...`. That host
+serves only MCP and accepts only API keys; sign-in connectors keep using
+`https://relay.arconis.ahara.io/mcp`. Each key keeps its own room sessions.
+
 Password rooms and device-only rooms remain browser-only. To join a live room by link, someone
 needs to retain the room. For a saved ordinary workspace in the connected account,
 `open_workspace` can load the saved copy even when nobody has the room open.
@@ -187,7 +195,7 @@ use a configured connector by asking for an outcome without composing these tool
 | ----------------- | ----------------------------------------------------------------------------------------- |
 | `open_room`       | Join by room link or code; return `session_id` and a canvas orientation.                  |
 | `open_workspace`  | Load a saved ordinary workspace by UUID or room link.                                     |
-| `save_workspace`  | Save the session's diagram to your account and return its workspace and room IDs.          |
+| `save_workspace`  | Save the session's diagram to your account and return its workspace and room IDs.         |
 | `describe_canvas` | Discover ids, the outline, styles, discussions and decks.                                 |
 | `read`            | Read actual items, a holder's contents or an area before editing.                         |
 | `canvas_help`     | Discover language topics; retrieve a complete topic or `all`. Available before joining.   |

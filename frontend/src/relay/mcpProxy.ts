@@ -192,8 +192,15 @@ export class McpProxy {
     raw: string,
     headers: Headers
   ): Promise<AlbResponse | null> {
+    // X-Ahara-Auth: key marks a token the edge swapped from an API key; the relay host's key rule
+    // checks it against the key issuer, as the MCP host's did.
     const forwarded = new Headers({
-      ...copyHeaders(headers, ["authorization", "mcp-protocol-version", "mcp-session-id"]),
+      ...copyHeaders(headers, [
+        "authorization",
+        "x-ahara-auth",
+        "mcp-protocol-version",
+        "mcp-session-id",
+      ]),
       "content-type": "application/json",
       accept: "application/json, text/event-stream",
     });

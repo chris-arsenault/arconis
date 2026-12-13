@@ -10,6 +10,12 @@ it("reads the person who signed in and the client they used", async () => {
   ).resolves.toEqual({ user: "5f1c-ada", clientId: "https://claude.ai/metadata" });
 });
 
+it("names an API key token's client by its key", async () => {
+  await expect(
+    tokenCaller(token({ sub: "5f1c-ada", key_id: "abcdefghijklmnop", token_use: "access" }))
+  ).resolves.toEqual({ user: "5f1c-ada", clientId: "key:abcdefghijklmnop" });
+});
+
 it("refuses a token without a subject or that is not a JWT", async () => {
   await expect(tokenCaller(token({ client_id: "web" }))).resolves.toBeNull();
   await expect(tokenCaller("malformed")).resolves.toBeNull();

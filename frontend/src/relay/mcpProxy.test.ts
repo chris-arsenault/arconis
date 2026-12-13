@@ -162,6 +162,25 @@ it("forwards actual discovery, explicit room sessions and writes without changin
   expect(upstream).toHaveBeenCalledTimes(3);
 });
 
+it("passes the API key marker to the relay so its key rule checks the swapped token", async () => {
+  const upstream = vi.fn<typeof fetch>(() =>
+    Promise.resolve(
+      new Response('{"jsonrpc":"2.0","id":7,"result":{}}', {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      })
+    )
+  );
+  const keyed = event("tools/list");
+  keyed.headers = { ...keyed.headers, "x-ahara-auth": "key" };
+  const proxy = new McpProxy(config, verify, () => Promise.resolve("running"), upstream);
+  expect((await proxy.handle(keyed))!.statusCode).toBe(200);
+  expect(new Headers(upstream.mock.calls[0][1]?.headers).get("x-ahara-auth")).toBe("key");
+
+  await proxy.handle(event("tools/list"));
+  expect(new Headers(upstream.mock.calls[1][1]?.headers).has("x-ahara-auth")).toBe(false);
+});
+
 it("preserves upstream authentication and verifier errors without calling them stopped relays", async () => {
   const status = vi.fn(() => Promise.resolve("stopped" as const));
   for (const code of [401, 429, 503]) {
