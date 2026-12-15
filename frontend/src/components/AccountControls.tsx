@@ -85,7 +85,9 @@ function SignedOut({ account }: Readonly<{ account: AccountStore }>) {
       >
         Sign in or create an account
       </button>
-      <p className="password-note">A new account is activated from the email it is sent.</p>
+      <p className="password-note">
+        Choose a username and password to sign up. You can add an email address after signing in.
+      </p>
     </div>
   );
 }
@@ -104,7 +106,13 @@ function SignedIn({
   return (
     <>
       <div className="account-profile">
-        <p className="password-note">{account.email}</p>
+        <p className="password-note">
+          {account.email ? <span>{account.email}</span> : "Email sign-in and password recovery"}
+          {" · "}
+          <a href="https://account.ahara.io/" target="_blank" rel="noopener noreferrer">
+            {account.email ? "Ahara Account" : "Add email in Ahara Account"}
+          </a>
+        </p>
         <ActionForm
           label="Save name"
           detail="Store this name on your Arconis profile."

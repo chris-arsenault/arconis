@@ -7,15 +7,19 @@ ordinary room by its link.
 ## Create an account or sign in
 
 1. Choose **Sign in** on the welcome screen or workspace header.
-2. Choose **Sign in or create an account** to open Ahara's sign-in page at `auth.ahara.io`.
-3. For a new account, follow the sign-up prompts and enter the verification code sent to your email.
+2. Choose **Sign in or create an account** to open Ahara's sign-in page at `auth.services.ahara.io`.
+3. For a new account, choose **Sign up** and enter a username and password. Choose a
+   username such as `alex` instead of an email address.
 4. Return to Arconis. Open the account panel, enter **Your name**, and choose **Save name**.
 
-Your account begins with your email as its name. The saved display name is used in rooms.
+The initial display name is **Me** if you have no email. The saved display name is used in rooms.
 The sign-in service handles password-reset prompts; the Arconis panel holds no password form.
 Your Ahara login can also be used by other applications that support Ahara accounts. Their
-permissions and saved data remain separate. Verification and reset emails come from Ahara and
-name the requesting application when available.
+permissions and saved data remain separate.
+
+For email sign-in and password recovery, open [Ahara Account](https://account.ahara.io/)
+from the account panel after signing in. Add your email address and enter the code sent
+to it. You can keep using your username.
 
 ## Save a room
 
