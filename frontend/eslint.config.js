@@ -190,5 +190,38 @@ export default ts.config(
       "no-restricted-globals": ["error", "window", "document", "navigator", "BroadcastChannel"],
     },
   },
+  {
+    files: ["src/viewer/**/*.{ts,tsx}"],
+    ignores: ["src/**/*.test.ts", "src/**/*.browser.test.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "../account/*",
+                "../accounts/*",
+                "../agents/*",
+                "../cli/*",
+                "../collaboration/*",
+                "../components/*",
+                "../help/*",
+                "../interchange/*",
+                "../relay/*",
+                "../editor/controller",
+                "../editor/drawingEditor",
+                "../editor/input",
+                "../editor/commandTable",
+                "../editor/pointerButtons",
+              ],
+              message:
+                "The readonly viewer must stay independent of collaboration, accounts, relay, help, and editing controllers.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   prettier
 );

@@ -5,7 +5,7 @@ import { isLockedIcon } from "../document/geometry";
 import { hasRectangleCorners } from "../document/capabilities";
 import { iconImage, loadIconFor } from "../assets/icons/catalog";
 import { isPictureHash, isPictureType } from "../document/pictures";
-import { pictureImage } from "./pictureSource";
+import { pictureImage, type PictureSource } from "./pictureSource";
 import { LABEL_BADGE, LABEL_CLOCK, LABEL_PROPERTIES, LABEL_SUBTITLE } from "./rendering";
 import { TEXT_FONTS } from "../text/typography";
 import "./inkShape";
@@ -298,7 +298,8 @@ export function objectStyle(
   named: Look = {},
   presenting = false,
   dimmed = false,
-  sceneImage?: string
+  sceneImage?: string,
+  resolvePicture: PictureSource = pictureImage
 ): CellStyle {
   const look = effectiveAppearance(item, named);
   const base = baseStyle(item, look);
@@ -309,7 +310,7 @@ export function objectStyle(
   applyScale(style, look.scale);
   applyPorts(item, style);
   if (isLockedIcon(item)) delete style.rotation;
-  applyAssets(item, style, look);
+  applyAssets(item, style, look, resolvePicture);
   if (presenting && item.type === "slide")
     Object.assign(style, { strokeColor: "none", noLabel: true });
   applyLabel(item, style, look);
@@ -318,9 +319,9 @@ export function objectStyle(
   return style;
 }
 
-function applyAssets(item: Item, style: Style, look: Look) {
+function applyAssets(item: Item, style: Style, look: Look, resolvePicture: PictureSource) {
   if (item.icon && (item.type === "node" || item.type === "card")) applyIcon(item, style, look);
-  if (item.type === "picture") applyPicture(item, style);
+  if (item.type === "picture") applyPicture(item, style, resolvePicture);
 }
 
 /**
@@ -380,10 +381,10 @@ function applyIcon(item: Item, style: Style, look: Look) {
 }
 
 /** Resolves only a validated hash through the room's pictures, so peers can never supply a URL. */
-function applyPicture(item: Item, style: Style) {
+function applyPicture(item: Item, style: Style, resolvePicture: PictureSource) {
   const picture = item.picture;
   if (!picture || !isPictureHash(picture.hash) || !isPictureType(picture.format)) return;
-  const image = pictureImage(picture.hash, picture.format, picture.stored);
+  const image = resolvePicture(picture.hash, picture.format, picture.stored);
   if (image)
     Object.assign(style, { shape: "image", image, fillColor: "none", strokeColor: "none" });
 }

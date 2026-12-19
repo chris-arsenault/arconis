@@ -8,6 +8,7 @@ import { isPassive, underlays } from "./templates";
 import { highlighted } from "../document/ink";
 import { hiddenByLayers, layeredStack, lockedByLayers } from "../document/layers";
 import { effectiveAppearance } from "../document/appearance";
+import { pictureImage, type PictureSource } from "./pictureSource";
 import { sceneImage } from "./sceneImage";
 
 /** How the document is drawn: as a presentation or not, with these ids drawn as underlays. */
@@ -18,6 +19,7 @@ interface Drawing {
   layerLocked: Set<string>;
   /** The ids that stay bright while focusing; null when nothing is focused. */
   bright: Set<string> | null;
+  pictures: PictureSource;
 }
 
 const projected = new WeakMap<Cell, readonly unknown[]>();
@@ -46,6 +48,7 @@ function projectionInputs(
     drawing.bright?.has(item.id) ?? true,
     drawing.underlaid.has(item.id),
     drawing.layerLocked.has(item.id),
+    drawing.pictures,
   ];
 }
 
@@ -62,6 +65,42 @@ function safeParent(item: Item, all: Map<string, Item>) {
   return item.inside;
 }
 
+function syncModelCells(
+  graph: Graph,
+  document: CanvasDocument,
+  all: Map<string, Item>,
+  drawing: Drawing,
+  force: boolean
+) {
+  const model = graph.getDataModel();
+  const parent = graph.getDefaultParent();
+  model.beginUpdate();
+  try {
+    Object.values(model.cells || {})
+      .filter((cell) => cell.id && cell.id !== "0" && cell.id !== "1" && !all.has(cell.id))
+      .forEach((cell) => model.remove(cell));
+    all.forEach((item) => {
+      let cell = model.getCell(item.id);
+      if (!cell) {
+        cell = new Cell(item.name, new Geometry(), {});
+        cell.setId(item.id);
+        cell.setVertex(isBox(item));
+        cell.setEdge(!isBox(item));
+        model.add(parent, cell);
+      }
+    });
+    const boxes = [...all.values()].filter(isBox);
+    const paths = [...all.values()].filter((item) => !isBox(item));
+    for (const item of [...boxes, ...paths]) {
+      const parentId = safeParent(item, all);
+      updateCell(graph, document, item, model.getCell(parentId) || parent, all, drawing, force);
+    }
+    applyStacking(graph, all);
+  } finally {
+    model.endUpdate();
+  }
+}
+
 /** `bright` names the items drawn at full strength while the rest dim; null dims nothing. */
 export function projectDocument(
   graph: Graph,
@@ -69,9 +108,9 @@ export function projectDocument(
   presenting = false,
   bright: Set<string> | null = null,
   force = true,
-  hiddenLayers: ReadonlySet<string> = new Set()
+  hiddenLayers: ReadonlySet<string> = new Set(),
+  pictures: PictureSource = pictureImage
 ) {
-  const model = graph.getDataModel();
   const layers = document.layerList();
   // Hidden items, what collapsed ones fold away and this person's hidden layers stay in the
   // document and out of the graph.
@@ -107,33 +146,9 @@ export function projectDocument(
     // A presentation shows a locked layer as any other; nothing is edited there anyway.
     layerLocked: lockedByLayers(items, layers),
     bright,
+    pictures,
   };
-  const parent = graph.getDefaultParent();
-  model.beginUpdate();
-  try {
-    Object.values(model.cells || {})
-      .filter((cell) => cell.id && cell.id !== "0" && cell.id !== "1" && !all.has(cell.id))
-      .forEach((cell) => model.remove(cell));
-    all.forEach((item) => {
-      let cell = model.getCell(item.id);
-      if (!cell) {
-        cell = new Cell(item.name, new Geometry(), {});
-        cell.setId(item.id);
-        cell.setVertex(isBox(item));
-        cell.setEdge(!isBox(item));
-        model.add(parent, cell);
-      }
-    });
-    const boxes = [...all.values()].filter(isBox);
-    const paths = [...all.values()].filter((item) => !isBox(item));
-    for (const item of [...boxes, ...paths]) {
-      const parentId = safeParent(item, all);
-      updateCell(graph, document, item, model.getCell(parentId) || parent, all, drawing, force);
-    }
-    applyStacking(graph, all);
-  } finally {
-    model.endUpdate();
-  }
+  syncModelCells(graph, document, all, drawing, force);
   // What someone locked a layer over is no longer this person's to move.
   const passive = graph.getSelectionCells().filter(isPassive);
   if (passive.length) graph.removeSelectionCells(passive);
@@ -182,7 +197,14 @@ function updateCell(
 function cellStyle(item: Item, document: CanvasDocument, drawing: Drawing) {
   const dimmed = drawing.bright !== null && !drawing.bright.has(item.id);
   const image = item.type === "view3d" ? sceneImage(document, item) : undefined;
-  const own = objectStyle(item, document.namedStyle(item.style), drawing.presenting, dimmed, image);
+  const own = objectStyle(
+    item,
+    document.namedStyle(item.style),
+    drawing.presenting,
+    dimmed,
+    image,
+    drawing.pictures
+  );
   if (drawing.underlaid.has(item.id)) return underlayStyle(own, drawing.presenting);
   return drawing.layerLocked.has(item.id) ? lockedLayerStyle(own) : own;
 }

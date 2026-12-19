@@ -1,4 +1,4 @@
-type PictureSource = (hash: string, type: string, shared: boolean) => string | null;
+export type PictureSource = (hash: string, type: string, shared: boolean) => string | null;
 
 /** Where styles reach the room's pictures, since a style is a pure function of its object. */
 let source: PictureSource | null = null;

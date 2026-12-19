@@ -56,6 +56,11 @@ export function worldPointOf(
 
 export function observeViewport(element: HTMLElement, changed: (dx: number, dy: number) => void) {
   viewportSizes.set(element, { width: element.clientWidth, height: element.clientHeight });
+  if (typeof ResizeObserver === "undefined") {
+    return () => {
+      viewportSizes.delete(element);
+    };
+  }
   const observer = new ResizeObserver(([entry]) => {
     const width = entry.contentRect.width;
     const height = entry.contentRect.height;
