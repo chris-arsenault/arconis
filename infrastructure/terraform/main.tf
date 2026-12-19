@@ -41,7 +41,7 @@ module "frontend" {
 
     # Sign-in is the shared Ahara Cognito pool's, for the relay host.
     authAuthority  = local.auth_issuer
-    authClientId   = module.cognito_app.client_id
+    authClientId   = local.web_client_id
     authResource   = local.auth_resource
     authSignOutUrl = local.site_sign_out_url
 
