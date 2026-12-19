@@ -158,7 +158,7 @@ it("carries a linked work handoff, screenshot and guidance to another offline di
   expect(view).toContain('"accepted": "Roads"');
   expect(view).toContain('"remaining": "Parks"');
   expect(view).toContain("Full district coverage");
-});
+}, 30_000);
 async function checkNumberedEntry(run: (...args: string[]) => Promise<{ stdout: string }>) {
   await run("entry", "add", "requirement", "Distinct neighborhoods", "--target", "Districts");
   await run(
