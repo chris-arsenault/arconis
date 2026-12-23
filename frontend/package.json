@@ -59,6 +59,7 @@
     "@ahara/standards": "github:chris-arsenault/ahara-standards",
     "@aws-sdk/client-auto-scaling": "^3.1194.0",
     "@aws-sdk/client-cloudwatch": "^3.1194.0",
+    "@aws-sdk/client-cloudwatch-logs": "^3.1197.0",
     "@aws-sdk/client-dynamodb": "^3.1194.0",
     "@aws-sdk/client-lambda": "3.1189.0",
     "@aws-sdk/client-s3": "^3.1194.0",

@@ -2,8 +2,9 @@ import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { tokenCaller } from "../relay/accessTokens";
+import { reportEvent, reportFailure } from "../relay/errors";
 import { SCOPES } from "../protocol/mcp";
-import { deliveryDiscoveryPath, type DeliveryService } from "./hosted";
+import { DeliveryError, deliveryDiscoveryPath, type DeliveryService } from "./hosted";
 import { operations } from "./actions";
 import { deliveryInstructions } from "./review";
 import { uploadSchema } from "./hosted";
@@ -19,16 +20,54 @@ function response(value: unknown) {
     throw new Error("Select a smaller result or download the project files.");
   return reply;
 }
+async function traceTool<T>(operation: string, work: () => Promise<T>): Promise<T> {
+  const started = performance.now();
+  try {
+    const result = await work();
+    reportEvent("tool_finished", {
+      surface: "delivery_mcp",
+      operation,
+      outcome: "succeeded",
+      durationMs: Math.round((performance.now() - started) * 10) / 10,
+    });
+    return result;
+  } catch (error) {
+    const durationMs = Math.round((performance.now() - started) * 10) / 10;
+    if (error instanceof DeliveryError) {
+      reportEvent(
+        "tool_finished",
+        {
+          surface: "delivery_mcp",
+          operation,
+          outcome: "refused",
+          status: error.status,
+          durationMs,
+        },
+        "warn"
+      );
+      throw error;
+    }
+    reportFailure("delivery_mcp_tool", error, {
+      surface: "delivery_mcp",
+      operation,
+      outcome: "failed",
+      durationMs,
+    });
+    throw error;
+  }
+}
+
 function register(server: McpServer, service: DeliveryService, user: string) {
   server.registerTool(
     "list_projects",
     { description: "Find your Arconis Delivery projects." },
-    async () => response(await service.list(user))
+    () => traceTool("list_projects", async () => response(await service.list(user)))
   );
   server.registerTool(
     "create_project",
     { description: "Create a standalone project.", inputSchema: { title: z.string().min(1) } },
-    async ({ title }) => response(await service.create(user, title))
+    ({ title }) =>
+      traceTool("create_project", async () => response(await service.create(user, title)))
   );
   server.registerTool(
     "download_project",
@@ -36,7 +75,8 @@ function register(server: McpServer, service: DeliveryService, user: string) {
       description: "Get a signed link to the current portable project revision.",
       inputSchema: { project: z.string() },
     },
-    async ({ project }) => response(await service.download(user, project))
+    ({ project }) =>
+      traceTool("download_project", async () => response(await service.download(user, project)))
   );
   server.registerTool(
     "batch_edit",
@@ -45,9 +85,16 @@ function register(server: McpServer, service: DeliveryService, user: string) {
         "Apply ordinary Delivery CLI edits together. Use the displayed titles or numbers. Do not include the command prefix. For example: work edit Districts --next 'Add interior parks'.",
       inputSchema: { project: z.string(), target: z.string(), edits: z.array(z.string()).min(1) },
     },
-    async ({ project, target, edits }) =>
-      response(await service.batch(user, project, target, edits))
+    ({ project, target, edits }) =>
+      traceTool("batch_edit", async () =>
+        response(await service.batch(user, project, target, edits))
+      )
   );
+  registerArtifacts(server, service, user);
+  registerOperations(server, service, user);
+}
+
+function registerArtifacts(server: McpServer, service: DeliveryService, user: string) {
   server.registerTool(
     "begin_upload",
     {
@@ -55,8 +102,10 @@ function register(server: McpServer, service: DeliveryService, user: string) {
         "Get a signed PUT link for attachment bytes. Supply byte count and base64 SHA-256. Send the given headers with the upload.",
       inputSchema: { project: z.string(), ...uploadSchema.shape },
     },
-    async ({ project, size, checksum }) =>
-      response(await service.stage(user, project, size, checksum))
+    ({ project, size, checksum }) =>
+      traceTool("begin_upload", async () =>
+        response(await service.stage(user, project, size, checksum))
+      )
   );
   server.registerTool(
     "attach_upload",
@@ -69,7 +118,8 @@ function register(server: McpServer, service: DeliveryService, user: string) {
         transfer: z.string(),
       },
     },
-    async ({ project, ...input }) => response(await service.attach(user, project, input))
+    ({ project, ...input }) =>
+      traceTool("attach_upload", async () => response(await service.attach(user, project, input)))
   );
   server.registerTool(
     "file_search",
@@ -79,8 +129,10 @@ function register(server: McpServer, service: DeliveryService, user: string) {
       inputSchema: fileSearch.extend({ project: z.string() }),
       annotations: { readOnlyHint: true },
     },
-    async ({ project, ...args }) =>
-      response(await service.call(user, project, { operation: "file_search", args }))
+    ({ project, ...args }) =>
+      traceTool("file_search", async () =>
+        response(await service.call(user, project, { operation: "file_search", args }))
+      )
   );
   server.registerTool(
     "open_file",
@@ -89,9 +141,9 @@ function register(server: McpServer, service: DeliveryService, user: string) {
         "Download a diagram, design document, dataset or review artifact by project path.",
       inputSchema: { project: z.string(), target: z.string() },
     },
-    async ({ project, target }) => response(await service.readFile(user, project, target))
+    ({ project, target }) =>
+      traceTool("open_file", async () => response(await service.readFile(user, project, target)))
   );
-  registerOperations(server, service, user);
 }
 function registerOperations(server: McpServer, service: DeliveryService, user: string) {
   for (const [name, operation] of Object.entries(operations)) {
@@ -104,8 +156,10 @@ function registerOperations(server: McpServer, service: DeliveryService, user: s
         inputSchema: schema,
         annotations: { readOnlyHint: operation.read },
       },
-      async ({ project, ...args }) =>
-        response(await service.call(user, z.string().parse(project), { operation: name, args }))
+      ({ project, ...args }) =>
+        traceTool(name, async () =>
+          response(await service.call(user, z.string().parse(project), { operation: name, args }))
+        )
     );
   }
 }
@@ -137,11 +191,17 @@ export function deliveryMcp(
   verify = tokenCaller
 ) {
   const metadataUrl = new URL(deliveryDiscoveryPath, resource).href;
-  const challenge = () =>
-    Response.json(
+  const challenge = () => {
+    reportEvent(
+      "mcp_request_refused",
+      { surface: "delivery_mcp", reason: "authentication_required" },
+      "warn"
+    );
+    return Response.json(
       { error: "Sign in to Arconis Delivery." },
       { status: 401, headers: { "www-authenticate": `Bearer resource_metadata="${metadataUrl}"` } }
     );
+  };
   return async (request: Request) => {
     if (request.method === "GET" && new URL(request.url).pathname === deliveryDiscoveryPath)
       return Response.json({
@@ -153,9 +213,19 @@ export function deliveryMcp(
       });
     const authorization = request.headers.get("authorization");
     if (!authorization?.startsWith("Bearer ")) return challenge();
-    const caller = await verify(authorization.slice(7));
-    if (!caller) return challenge();
-    return executeCall(request, service, caller.user);
+    try {
+      const caller = await verify(authorization.slice(7));
+      if (!caller) return challenge();
+      return executeCall(request, service, caller.user);
+    } catch (error) {
+      const errorId = reportFailure("delivery_mcp_verify_token", error, {
+        surface: "delivery_mcp",
+      });
+      return Response.json(
+        { error: "Arconis could not verify sign-in. Retry later.", errorId },
+        { status: 503 }
+      );
+    }
   };
 }
 
@@ -167,6 +237,8 @@ async function executeCall(request: Request, service: DeliveryService, user: str
     { instructions: deliveryInstructions }
   );
   register(server, service, user);
+  server.server.onerror = (error) =>
+    reportFailure("delivery_mcp_transport", error, { surface: "delivery_mcp" });
   const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
   await server.connect(transport);
   try {

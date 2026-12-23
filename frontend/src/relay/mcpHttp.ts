@@ -1,12 +1,22 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { AgentSessions } from "./agentSessions";
 import { createMcpServer } from "./mcp";
 import type { AgentPictureStorage } from "./agentPictures";
 import type { AgentWorkspaceStorage } from "./agentWorkspaceStorage";
 import type { Relay } from "./relay";
-import { reportEvent, reportFailure, requestLogContext } from "./errors";
+import {
+  authModeOf,
+  diagnosticTag,
+  httpLogLevel,
+  mcpRpcSummary,
+  normalizeRoute,
+  reportAccess,
+  reportEvent,
+  reportFailure,
+  requestLogContext,
+} from "./errors";
 import {
   MCP_PATH,
   MCP_RELAY_PATH,
@@ -45,46 +55,64 @@ async function readBody(request: IncomingMessage) {
   return text ? (JSON.parse(text) as unknown) : undefined;
 }
 
-/** Correlation without logging session credentials, account identities or client ids. */
-function diagnosticTag(value: unknown) {
-  return typeof value === "string"
-    ? createHash("sha256").update(value).digest("hex").slice(0, 16)
-    : "none";
-}
+type HttpLogDetails = Partial<{
+  rpcMethod: string;
+  tool: string;
+  actorTag: string;
+  clientTag: string;
+}>;
 
-function logHttp(request: IncomingMessage, response: ServerResponse, work: () => Promise<void>) {
+function logHttp(
+  request: IncomingMessage,
+  response: ServerResponse,
+  route: string,
+  work: (details: HttpLogDetails) => Promise<void>
+) {
   const requestId = randomUUID();
   const started = performance.now();
+  const authMode = authModeOf(request.headers);
+  const details: HttpLogDetails = {};
   const fields = () => ({
+    surface: "mcp_relay",
     requestId,
     method: request.method ?? "unknown",
+    route,
+    authMode,
     sessionTag: diagnosticTag(
       request.headers["mcp-session-id"] ?? response.getHeader("mcp-session-id")
     ),
+    ...(details.actorTag ? { actorTag: details.actorTag } : {}),
+    ...(details.clientTag ? { clientTag: details.clientTag } : {}),
+    ...(details.rpcMethod ? { rpcMethod: details.rpcMethod } : {}),
+    ...(details.tool ? { tool: details.tool } : {}),
   });
-  return requestLogContext.run({ requestId, sessionTag: fields().sessionTag }, () => {
-    reportEvent("mcp_http_started", fields());
-    response.once("finish", () => {
-      const status = response.statusCode;
-      let level: "info" | "warn" | "error" = "info";
-      if (status >= 400) level = "warn";
-      if (status >= 500) level = "error";
-      reportEvent(
-        "mcp_http_finished",
-        { ...fields(), status, durationMs: performance.now() - started },
-        level
-      );
-    });
-    response.once("close", () => {
-      if (!response.writableFinished)
+  return requestLogContext.run(
+    { requestId, sessionTag: fields().sessionTag, surface: "mcp_relay" },
+    () => {
+      reportEvent("mcp_http_started", fields());
+      response.once("finish", () => {
+        const status = response.statusCode;
         reportEvent(
-          "mcp_http_aborted",
-          { ...fields(), durationMs: performance.now() - started },
-          "warn"
+          "mcp_http_finished",
+          {
+            ...fields(),
+            status,
+            durationMs: Math.round((performance.now() - started) * 10) / 10,
+          },
+          httpLogLevel(status)
         );
-    });
-    return work();
-  });
+      });
+      response.once("close", () => {
+        if (!response.writableFinished)
+          reportEvent(
+            "mcp_http_aborted",
+            { ...fields(), durationMs: Math.round((performance.now() - started) * 10) / 10 },
+            "warn"
+          );
+      });
+      return work(details);
+    }
+  );
 }
 
 /**
@@ -115,11 +143,20 @@ export class AgentGateway {
   async handle(request: IncomingMessage, response: ServerResponse) {
     const path = (request.url ?? "/").split("?")[0];
     if (path.startsWith("/.well-known/oauth-protected-resource")) {
+      const started = performance.now();
       json(response, 200, this.resourceMetadata());
+      reportAccess({
+        surface: "mcp_relay",
+        method: request.method ?? "GET",
+        route: normalizeRoute(path),
+        status: 200,
+        durationMs: performance.now() - started,
+        authMode: authModeOf(request.headers),
+      });
       return true;
     }
     if (path !== MCP_PATH && path !== MCP_RELAY_PATH) return false;
-    await logHttp(request, response, () => this.serve(request, response));
+    await logHttp(request, response, path, (details) => this.serve(request, response, details));
     return true;
   }
 
@@ -159,12 +196,14 @@ export class AgentGateway {
     }
   }
 
-  private async serve(request: IncomingMessage, response: ServerResponse) {
+  private async serve(request: IncomingMessage, response: ServerResponse, details: HttpLogDetails) {
     const caller = await this.caller(request, response);
     if (!caller) return;
+    details.actorTag = diagnosticTag(caller.user);
+    details.clientTag = diagnosticTag(caller.clientId);
     reportEvent("mcp_request_authenticated", {
-      actorTag: diagnosticTag(caller.user),
-      clientTag: diagnosticTag(caller.clientId),
+      actorTag: details.actorTag,
+      clientTag: details.clientTag,
     });
     if (request.method !== "POST")
       return json(
@@ -180,6 +219,9 @@ export class AgentGateway {
       reportEvent("mcp_request_refused", { reason: "invalid_request_body" }, "warn");
       return json(response, 400, { error: "The request body is not valid JSON or is too large." });
     }
+    const rpc = mcpRpcSummary(body);
+    details.rpcMethod = rpc.rpcMethod;
+    details.tool = rpc.tool;
     if (!this.withinRate(caller.user)) {
       reportEvent("mcp_request_refused", { reason: "rate_limited" }, "warn");
       return json(

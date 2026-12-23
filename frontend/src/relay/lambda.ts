@@ -11,6 +11,18 @@ import { McpProxy, type AlbRequest } from "./mcpProxy";
 import { tokenCaller } from "./accessTokens";
 import { FeedbackApi } from "./feedback";
 import { feedbackStorage } from "./feedbackStorage";
+import {
+  authModeOf,
+  diagnosticTag,
+  headerValue,
+  mcpRpcSummary,
+  normalizeRoute,
+  reportAccess,
+  reportFailure,
+  requestLogContext,
+} from "./errors";
+
+const CONTROL_SERVICE = "arconis-control";
 
 // The ALB-facing Lambda: POST /control/start and GET /control/status. Usage comes from CloudWatch's
 // metrics for the Auto Scaling group, which outlive any instance, and nothing a client or the relay
@@ -124,19 +136,85 @@ function reply(statusCode: number, body: object) {
   };
 }
 
+function controlSurface(path: string) {
+  if (path === "/mcp" || path.startsWith("/.well-known/oauth-protected-resource"))
+    return "mcp_proxy";
+  if (path.startsWith("/control/feedback")) return "feedback_api";
+  return "control_api";
+}
+
+function decodeBody(event: AlbRequest) {
+  const raw = event.body ?? "";
+  return event.isBase64Encoded ? Buffer.from(raw, "base64").toString("utf8") : raw;
+}
+
+async function callerTags(authorization: string) {
+  const token = /^Bearer (.+)$/i.exec(authorization)?.[1];
+  if (!token) return {};
+  const caller = await tokenCaller(token);
+  if (!caller) return {};
+  return {
+    actorTag: diagnosticTag(caller.user),
+    ...(caller.clientId ? { clientTag: diagnosticTag(caller.clientId) } : {}),
+  };
+}
+
+async function dispatch(event: AlbRequest) {
+  const submitted = await feedback.handle(event);
+  if (submitted) return submitted;
+  const proxied = await mcp.handle(event);
+  if (proxied) return proxied;
+  if (event.httpMethod === "POST" && event.path === "/control/start")
+    return reply(200, { status: await control.start() });
+  if (event.httpMethod === "GET" && event.path === "/control/status")
+    return reply(200, { status: await control.status() });
+  return reply(404, { error: "Not found" });
+}
+
 export async function handler(event: AlbRequest) {
-  try {
-    const submitted = await feedback.handle(event);
-    if (submitted) return submitted;
-    const proxied = await mcp.handle(event);
-    if (proxied) return proxied;
-    if (event.httpMethod === "POST" && event.path === "/control/start")
-      return reply(200, { status: await control.start() });
-    if (event.httpMethod === "GET" && event.path === "/control/status")
-      return reply(200, { status: await control.status() });
-    return reply(404, { error: "Not found" });
-  } catch (error) {
-    console.error(error);
-    return reply(500, { error: "The relay control request failed." });
-  }
+  const started = performance.now();
+  const surface = controlSurface(event.path);
+  const route = normalizeRoute(event.path);
+  const authMode = authModeOf(event.headers);
+  const rpc =
+    surface === "mcp_proxy" && event.httpMethod === "POST" ? mcpRpcSummary(decodeBody(event)) : {};
+  const tags = await callerTags(headerValue(event.headers, "authorization"));
+  return requestLogContext.run(
+    { requestId: crypto.randomUUID(), surface, service_name: CONTROL_SERVICE },
+    async () => {
+      try {
+        const result = await dispatch(event);
+        reportAccess({
+          surface,
+          method: event.httpMethod,
+          route,
+          status: result.statusCode,
+          durationMs: performance.now() - started,
+          authMode,
+          ...tags,
+          ...rpc,
+        });
+        return result;
+      } catch (error) {
+        const errorId = reportFailure("control_handler", error, {
+          surface,
+          method: event.httpMethod,
+          route,
+          ...tags,
+        });
+        reportAccess({
+          surface,
+          method: event.httpMethod,
+          route,
+          status: 500,
+          durationMs: performance.now() - started,
+          authMode,
+          ...tags,
+          ...rpc,
+          errorId,
+        });
+        return reply(500, { error: "The relay control request failed.", errorId });
+      }
+    }
+  );
 }

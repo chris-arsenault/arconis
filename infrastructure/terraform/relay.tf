@@ -76,6 +76,11 @@ resource "aws_s3_object" "relay" {
   etag   = filemd5(local.relay_bundle)
 }
 
+resource "aws_cloudwatch_log_group" "relay" {
+  name              = "/aws/arconis/relay"
+  retention_in_days = 30
+}
+
 # --- Instance ---
 
 data "aws_ssm_parameter" "al2023_ami_arm64" {
@@ -138,6 +143,18 @@ data "aws_iam_policy_document" "relay" {
   statement {
     actions   = ["autoscaling:TerminateInstanceInAutoScalingGroup"]
     resources = [local.relay_group_arn]
+  }
+  # Relay structured access and error logs ship to CloudWatch alongside Loki.
+  statement {
+    actions = [
+      "logs:CreateLogStream",
+      "logs:DescribeLogStreams",
+      "logs:PutLogEvents",
+    ]
+    resources = [
+      aws_cloudwatch_log_group.relay.arn,
+      "${aws_cloudwatch_log_group.relay.arn}:log-stream:*",
+    ]
   }
 }
 
@@ -225,6 +242,7 @@ resource "aws_launch_template" "relay" {
     max_uptime_minutes = local.max_uptime_minutes
     mcp_resource       = local.mcp_url
     auth_issuer        = local.mcp_oauth_issuer
+    log_group_name     = aws_cloudwatch_log_group.relay.name
     alloy_config = templatefile("${path.module}/templates/relay_alloy.alloy.tpl", {
       loki_push_url = "http://${data.aws_instance.log_gateway.private_ip}:3100/loki/api/v1/push"
     })
@@ -577,3 +595,7 @@ resource "aws_lb_target_group_attachment" "control" {
   target_id        = module.control.function_arn
   depends_on       = [aws_lambda_permission.control]
 }
+
+output "relay_log_group" { value = aws_cloudwatch_log_group.relay.name }
+output "control_log_group" { value = module.control.log_group_name }
+output "accounts_log_group" { value = module.accounts_api.log_group_name }

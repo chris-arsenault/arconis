@@ -49,6 +49,12 @@ dnf -y install nodejs24
 useradd --system --no-create-home --shell /sbin/nologin arconis-relay || true
 mkdir -p /opt/arconis
 
+IMDS_TOKEN=$(curl -sf -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 60' || true)
+INSTANCE_ID=""
+if [ -n "$${IMDS_TOKEN}" ]; then
+  INSTANCE_ID=$(curl -sf -H "X-aws-ec2-metadata-token: $${IMDS_TOKEN}" http://169.254.169.254/latest/meta-data/instance-id || true)
+fi
+
 # A clean exit is the relay deciding to stop, so the instance leaves the group; a crash restarts the
 # process. A signal from a rollout or from being scaled in does neither.
 cat > /etc/systemd/system/arconis-relay.service <<EOF
@@ -68,6 +74,8 @@ Environment=ACCOUNTS_FUNCTION=${accounts_function}
 Environment=AWS_REGION=${region}
 Environment=MCP_RESOURCE=${mcp_resource}
 Environment=AUTH_ISSUER=${auth_issuer}
+Environment=LOG_GROUP_NAME=${log_group_name}
+Environment=LOG_STREAM_NAME=$${INSTANCE_ID}
 ExecStartPre=+/usr/bin/aws s3 cp s3://${bucket}/${key} /opt/arconis/server.cjs
 ExecStart=/usr/bin/node-24 /opt/arconis/server.cjs
 ExecStopPost=+/bin/sh -c 'if [ "\$\$EXIT_CODE" = exited ] && [ "\$\$EXIT_STATUS" = 0 ]; then /usr/local/bin/arconis-retire; fi'

@@ -22,6 +22,18 @@ import { deliveryFailure, deliveryRequest } from "../delivery/http";
 import { deliveryMcp } from "../delivery/mcp";
 import { deleteDeliveryUser, s3Delivery } from "../delivery/s3";
 import { tokenCaller } from "../relay/accessTokens";
+import {
+  authModeOf,
+  diagnosticTag,
+  headerValue,
+  mcpRpcSummary,
+  normalizeRoute,
+  reportAccess,
+  reportFailure,
+  requestLogContext,
+} from "../relay/errors";
+
+const ACCOUNTS_SERVICE = "arconis-accounts";
 
 const TableName = process.env.TABLE_NAME ?? "";
 const Bucket = process.env.BUCKET_NAME ?? "";
@@ -174,25 +186,123 @@ function response(statusCode: number, body: unknown) {
   };
 }
 
-export async function handler(input: AlbInput | WorkspaceInvocation) {
-  if ("arconisWorkspace" in input) return api.handleWorkspaceInvocation(input);
-  const event: AlbEvent = { headers: {}, body: "", isBase64Encoded: false, ...input };
-  const raw = event.body;
-  const body = event.isBase64Encoded ? Buffer.from(raw, "base64").toString() : raw;
+function accountsSurface(path: string) {
+  if (path === deliveryMcpPath || path === deliveryDiscoveryPath) return "delivery_mcp";
+  if (path === "/delivery/cli" || matchesDelivery(path)) return "delivery_api";
+  return "accounts_api";
+}
+
+async function callerTags(authorization: string) {
+  const token = /^Bearer (.+)$/i.exec(authorization)?.[1];
+  if (!token) return {};
+  const caller = await tokenCaller(token);
+  if (!caller) return {};
+  return {
+    actorTag: diagnosticTag(caller.user),
+    ...(caller.clientId ? { clientTag: diagnosticTag(caller.clientId) } : {}),
+  };
+}
+
+async function handleWorkspace(input: WorkspaceInvocation) {
+  const started = performance.now();
+  const route = normalizeRoute(`/api/${input.path}`);
+  const actorTag = diagnosticTag(input.user);
+  return requestLogContext.run(
+    {
+      requestId: crypto.randomUUID(),
+      surface: "workspace_invoke",
+      service_name: ACCOUNTS_SERVICE,
+    },
+    async () => {
+      try {
+        const result = await api.handleWorkspaceInvocation(input);
+        reportAccess({
+          surface: "workspace_invoke",
+          method: input.method,
+          route,
+          status: result.status,
+          durationMs: performance.now() - started,
+          authMode: "iam",
+          actorTag,
+        });
+        return result;
+      } catch (error) {
+        const errorId = reportFailure("workspace_invocation", error, {
+          method: input.method,
+          route,
+          actorTag,
+        });
+        reportAccess({
+          surface: "workspace_invoke",
+          method: input.method,
+          route,
+          status: 500,
+          durationMs: performance.now() - started,
+          authMode: "iam",
+          actorTag,
+          errorId,
+        });
+        throw error;
+      }
+    }
+  );
+}
+
+async function dispatchHttp(event: AlbEvent, body: string, authorization: string) {
   const publicReply = await publicDelivery(event, body);
   if (publicReply) return publicReply;
   if (!event.path.startsWith("/api/")) return response(404, { error: "Not found" });
-  const user = tokenSubject(event.headers.authorization);
+  const user = tokenSubject(authorization);
   if (!user) return response(401, { error: "Sign in again." });
-  try {
-    if (delivery && matchesDelivery(event.path))
-      return await deliveryAccount(delivery, user, event, body);
-    const { status, body: result } = await api.handle(user, event.httpMethod, event.path, body);
-    return response(status, result);
-  } catch (error) {
-    console.error(error);
-    return response(500, { error: "The account request failed." });
-  }
+  if (delivery && matchesDelivery(event.path)) return deliveryAccount(delivery, user, event, body);
+  const { status, body: result } = await api.handle(user, event.httpMethod, event.path, body);
+  return response(status, result);
+}
+
+export async function handler(input: AlbInput | WorkspaceInvocation) {
+  if ("arconisWorkspace" in input) return handleWorkspace(input);
+  const started = performance.now();
+  const event: AlbEvent = { headers: {}, body: "", isBase64Encoded: false, ...input };
+  const body = event.isBase64Encoded ? Buffer.from(event.body, "base64").toString() : event.body;
+  const surface = accountsSurface(event.path);
+  const route = normalizeRoute(event.path);
+  const authorization = headerValue(event.headers, "authorization");
+  const authMode = authModeOf(event.headers);
+  const rpc = surface === "delivery_mcp" && event.httpMethod === "POST" ? mcpRpcSummary(body) : {};
+  const tags = await callerTags(authorization);
+  return requestLogContext.run(
+    { requestId: crypto.randomUUID(), surface, service_name: ACCOUNTS_SERVICE },
+    async () => {
+      try {
+        const reply = await dispatchHttp(event, body, authorization);
+        reportAccess({
+          surface,
+          method: event.httpMethod,
+          route,
+          status: reply.statusCode,
+          durationMs: performance.now() - started,
+          authMode,
+          ...tags,
+          ...rpc,
+        });
+        return reply;
+      } catch (error) {
+        const errorId = reportFailure(surface, error, { method: event.httpMethod, route, ...tags });
+        reportAccess({
+          surface,
+          method: event.httpMethod,
+          route,
+          status: 500,
+          durationMs: performance.now() - started,
+          authMode,
+          ...tags,
+          ...rpc,
+          errorId,
+        });
+        return response(500, { error: "The account request failed.", errorId });
+      }
+    }
+  );
 }
 function matchesDelivery(path: string) {
   return path === deliveryApiPath || path.startsWith(deliveryApiPath + "/");

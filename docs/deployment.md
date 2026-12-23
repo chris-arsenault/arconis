@@ -10,7 +10,8 @@ Ahara admission lives in `ahara-infra/infrastructure/terraform/control/project-a
 `infrastructure/terraform/` owns:
 
 - The relay: an Auto Scaling group behind the shared ALB at `relay.arconis.ahara.io`, its
-  S3 bucket of relay code, and its security group and role.
+  S3 bucket of relay code, its CloudWatch log group (`/aws/arconis/relay`, 30-day retention), and
+  its security group and role.
 - The control Lambda behind `/control/*`, `/mcp` and protected-resource discovery on the same host,
   and its SSM parameters. MCP requests forward through the ALB to `/mcp/relay`. WebSocket traffic
   goes directly to the relay.
@@ -56,13 +57,52 @@ changes the relay's code or boot script rolls the group, launching the replaceme
 pass the ALB's health check before terminating the old instance. When the relay is off there is nothing
 to roll, and the next start uses the new version.
 
-## Operating the relay
+## Operating the relay and logs
+
+API and MCP access and error logs go to CloudWatch across all three backend runtimes:
+
+- `/aws/lambda/arconis-accounts` (`service_name="arconis-accounts"`, shared Lambda module default
+  retention): Accounts API (`/api/*`), Delivery API (`/api/delivery/*`, `/delivery/cli`), Delivery
+  MCP (`/delivery/mcp`), and direct relay `WorkspaceInvocation` calls.
+- `/aws/lambda/arconis-control` (`service_name="arconis-control"`, shared Lambda module default
+  retention): Control API (`/control/start`, `/control/status`), Feedback API
+  (`/control/feedback*`), and the Canvas MCP proxy (`/mcp` on `relay.arconis.ahara.io` and
+  `mcp.arconis.ahara.io`).
+- `/aws/arconis/relay` (`service_name="arconis-relay"`, 30-day retention; deployer grant via
+  `cloudwatch-logs` in `ahara-infra/infrastructure/terraform/control/project-arconis.tf`): Canvas
+  MCP execution (`/mcp/relay`), non-health HTTP requests, and WebSocket upgrade refusals/errors.
+  The relay ships the same JSON records to CloudWatch via a bounded non-blocking batcher alongside
+  the existing Alloy journal pipeline to Loki.
+
+Every API and MCP request emits a single-line JSON record (`http_access` on Lambdas and non-MCP
+relay HTTP; `mcp_http_finished` on relay MCP) with `timestamp`, `level` (`info` for 2xx/3xx,
+`warn` for 4xx, `error` for 5xx), `service_name`, `requestId`, `surface`, `method`, normalized
+`route`, `status`, `durationMs`, `authMode`, hashed `actorTag`/`clientTag`, and safe MCP
+`rpcMethod`/`tool` names. Unexpected faults log `event="request_failed"` with an `errorId` that
+correlates with the 500/503 response. Raw bearer tokens, API keys, room codes, workspace/library
+IDs, project slugs, canvas content, feedback bodies, signed URLs, and tool arguments are excluded.
+
+Example CloudWatch Logs Insights queries (selecting one or all three log groups):
+
+```sql
+-- Access summary by surface, route, and status
+filter event in ["http_access", "mcp_http_finished"]
+| stats count() as requests, avg(durationMs) as avgMs, pct(durationMs, 95) as p95Ms by service_name, surface, route, status
+| sort requests desc
+
+-- Errors and 4xx/5xx access failures
+filter level in ["warn", "error"]
+| fields @timestamp, service_name, level, event, surface, method, route, status, rpcMethod, tool, operation, errorId, error, message
+| sort @timestamp desc
+| limit 100
+```
 
 The public MCP endpoint returns availability explanations while the relay is stopped, starting,
 stopping or at its monthly spending limit. An authenticated MCP request starts a stopped relay
 within that limit. Discovery and sign-in remain available while the relay is stopped. Forwarding
-failures appear in the control Lambda's CloudWatch logs with their error reference; relay execution
-failures appear in Loki as described below. Neither path retries writes after a response is lost.
+failures appear in `/aws/lambda/arconis-control` with their error reference; relay execution
+failures appear in `/aws/arconis/relay` and Loki as described below. Neither path retries writes
+after a response is lost.
 
 MCP tool and HTTP failures return an error reference. Search Grafana's Loki datasource with
 `{service_name="arconis-relay"} |= "<error reference>"` to find the corresponding operation, exception

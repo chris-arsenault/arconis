@@ -7,7 +7,7 @@ import {
   type McpConfig,
   type TokenVerifier,
 } from "../protocol/mcp";
-import { reportFailure } from "./errors";
+import { reportEvent, reportFailure } from "./errors";
 import { hostedToolsMetadata } from "../agents/roomTools";
 import { AGENT_INSTRUCTIONS } from "../agents/instructions";
 import {
@@ -171,6 +171,11 @@ export class McpProxy {
     try {
       const caller = token ? await this.verify(token) : null;
       if (!caller) {
+        reportEvent(
+          "mcp_request_refused",
+          { surface: "mcp_proxy", reason: "authentication_required" },
+          "warn"
+        );
         const metadata = `${new URL(this.config.resource).origin}/.well-known/oauth-protected-resource${MCP_PATH}`;
         return reply(
           401,
@@ -232,11 +237,17 @@ export class McpProxy {
         };
       }
       await response.body?.cancel();
-      if (response.status !== 503)
+      if (response.status !== 503) {
+        reportEvent(
+          "mcp_proxy_upstream_error",
+          { surface: "mcp_proxy", upstreamStatus: response.status, rpcMethod: request.method },
+          "error"
+        );
         return this.unavailable(
           request,
           "The load balancer could not receive the Arconis relay's response. The outcome of any edit is unverified. Read the canvas before retrying an edit."
         );
+      }
       return null;
     } catch (error) {
       // Do not retry a forwarded write: it may have committed before its response was lost.
