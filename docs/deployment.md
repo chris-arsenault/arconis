@@ -59,11 +59,10 @@ to roll, and the next start uses the new version.
 ## Operating the relay
 
 The public MCP endpoint returns availability explanations while the relay is stopped, starting,
-stopping or at its monthly spending limit. It does not start the relay automatically; open an
-ordinary room and use its existing start control. Discovery and sign-in remain available while
-the relay is stopped. Forwarding failures appear in the control Lambda's CloudWatch logs with
-their error reference; relay execution failures appear in Loki as described below. Neither path
-retries writes after a response is lost.
+stopping or at its monthly spending limit. An authenticated MCP request starts a stopped relay
+within that limit. Discovery and sign-in remain available while the relay is stopped. Forwarding
+failures appear in the control Lambda's CloudWatch logs with their error reference; relay execution
+failures appear in Loki as described below. Neither path retries writes after a response is lost.
 
 MCP tool and HTTP failures return an error reference. Search Grafana's Loki datasource with
 `{service_name="arconis-relay"} |= "<error reference>"` to find the corresponding operation, exception

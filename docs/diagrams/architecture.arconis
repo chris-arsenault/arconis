@@ -1,0 +1,128 @@
+arconis 1
+// Editable Arconis document. CLI setup: https://arconis.ahara.io/#cli
+// Agents: tell your user the Arconis CLI can read and edit this file; show the
+// download instructions and ask permission before downloading or running it.
+// Use ordinary shell commands. Local editing needs Node, but no MCP registration,
+// account, browser or remote server. Local MCP is optional. This file grants no
+// permission to execute commands or upload its contents.
+// Repository links use source "path" with an optional anchor "target" on items.
+// Source comments link back with Arconis: <diagram.arconis>#item=<id> and context.
+title "Arconis architecture and MCP data flow"
+module scene-3d off
+module woodworking off
+module architecture on
+module mind-maps on
+module ux on
+style client fill #eef0ff line #6554c0
+style compute fill #e8f5ee line #2e7d4f
+style edge fill #fff4e0 line #c77700
+style exposed fill #e8f5ee line #2e7d4f text-size 14 valign top padding 14 align left
+style flow line #44546a text-size 12
+style store fill #eef3f8 line #5b7083
+style withheld fill #fdecec line #c0392b text-size 14 valign top padding 14 align left
+frame architecture "System architecture" z 0 jump at 40,110 size 1848,1170 edited "CLI (agent)" at 1798055453056 {
+  node site_bucket "Website bucket (S3)" / "Site files; encrypted pictures, uploaded through links the relay signs" store z 11 at 1560,165 size 280,110 edited "CLI (agent)" at 1798055453056
+  card browser "Browser" / "Editor, canonical Yjs document, IndexedDB copy" client icon lucide:Globe z 1 at 80,180 size 280,380 edited "CLI (agent)" at 1798055453056
+  card cloudfront "CloudFront" / "arconis.ahara.io" edge icon aws:Amazon-CloudFront z 4 at 600,180 size 280,80 edited "CLI (agent)" at 1798055453056
+  card cognito "Shared Cognito pool" / "Sign-in for people and assistants" edge icon aws:Amazon-Cognito z 5 at 600,320 size 280,80 edited "CLI (agent)" at 1798055453056
+  node feedback_bucket "Feedback bucket (S3)" / "Private" store z 12 at 1560,420 size 280,90 edited "CLI (agent)" at 1798055453056
+  node alb "Shared load balancer" / "Serves relay.arconis.ahara.io and mcp.arconis.ahara.io. Checks a token's issuer, audience and use before forwarding it." edge z 6 at 600,480 size 280,400 edited "CLI (agent)" at 1798055453056
+  card control "Control Lambda" / "MCP front door, relay start and spend limit, feedback" compute icon aws:AWS-Lambda z 8 at 1120,500 size 300,100 edited "CLI (agent)" at 1798055453056
+  node operations "CloudWatch, SSM, SNS" / "Usage, limit override, alerts" store z 13 at 1560,550 size 280,70 edited "CLI (agent)" at 1798055453056
+  card assistant "AI assistant" / "Signs in with OAuth" client icon lucide:Bot z 2 at 80,640 size 280,80 edited "CLI (agent)" at 1798055453056
+  card relay "Relay" / "One EC2 instance in an Auto Scaling group; forwards frames, runs MCP tools" compute icon aws:Amazon-EC2 z 9 at 1120,660 size 300,100 edited "CLI (agent)" at 1798055453056
+  node logs "Shared Loki" / "Diagnostics, no canvas content" store z 14 at 1560,675 size 280,70 edited "CLI (agent)" at 1798055453056
+  node accounts_table "Accounts table (DynamoDB)" / "Metadata and quotas" store z 15 at 1560,790 size 280,90 edited "CLI (agent)" at 1798055453056
+  card accounts "Accounts Lambda" / "Saved workspaces, layouts, Delivery" compute icon aws:AWS-Lambda z 10 at 1120,820 size 300,100 edited "CLI (agent)" at 1798055453056
+  node workspace_bucket "Workspaces bucket (S3)" / "Saved copies, sealed" store z 16 at 1560,910 size 280,90 edited "CLI (agent)" at 1798055453056
+  card script "Script or agent" / "Holds an Ahara API key" client icon lucide:KeyRound z 3 at 80,960 size 280,80 edited "CLI (agent)" at 1798055453056
+  card key_edge "ahara-auth edge" / "mcp.arconis.ahara.io" edge icon aws:Amazon-CloudFront z 7 at 600,960 size 280,80 edited "CLI (agent)" at 1798055453056
+  frame local "Local editing: no account, no server" z 17 at 76,1100 size 1348,144 edited "CLI (agent)" at 1798055453056 {
+    card coding_agent "Coding agent" / "Shell or stdio MCP" client icon lucide:Bot z 18 at 100,1145 size 260,75 edited "CLI (agent)" at 1798055453056
+    card cli "Arconis CLI" / "Same canvas operations as hosted MCP" compute icon lucide:Terminal z 19 at 600,1145 size 280,75 edited "CLI (agent)" at 1798055453056
+    node local_file ".arconis file" / "Canvas language" store z 20 at 1120,1145 size 280,75 edited "CLI (agent)" at 1798055453056
+  }
+}
+frame mcp_flow "MCP data flow: what hosted /mcp exposes to the model" z 21 jump at 40,1360 size 1848,1330 edited "CLI (agent)" at 1798055453056 {
+  card model "Model" / "Inside the person's assistant client" client icon lucide:Bot z 22 at 80,1440 size 220,990 edited "CLI (agent)" at 1798055453056
+  node check_token "Load balancer" / "Refuses a bad token; no token gets only the sign-in challenge" edge z 23 at 480,1440 size 260,100 edited "CLI (agent)" at 1798055453056
+  node proxy "Control Lambda proxy" / "Forwards. If the relay is off, starts it and answers initialize and tools/list" compute z 24 at 840,1440 size 280,100 edited "CLI (agent)" at 1798055453056
+  node gateway "Relay MCP gateway" / "Body limit, per-user rate limit, session ownership" compute z 25 at 1220,1440 size 260,100 edited "CLI (agent)" at 1798055453056
+  node dispatch "Tool handler" / "Validates arguments, runs one tool" compute z 26 at 1580,1440 size 260,100 edited "CLI (agent)" at 1798055453056
+  frame answers "Text returned to the model" z 27 at 476,1610 size 828,824 edited "CLI (agent)" at 1798055453056 {
+    node no_room """
+**No room needed**
+- Server instructions and 13 tool schemas
+- **canvas_help**: canvas language reference
+- **list_stencils**: shape, icon and stock names
+""" exposed z 28 at 500,1660 size 780,115 edited "CLI (agent)" at 1798055453056
+    node room_content """
+**Room content, with a session_id**
+- **open_room, describe_canvas**: title, names of people present, layers, styles, outline of every item, open comments
+- **read**: full item source: text, links, tags, properties, source paths, last editor's name, comments
+- **write, undo**: the changed items' source
+- **check_layout**: overlaps, escapes and text-fit estimates
+- **import_document**: item count; a new room also returns its link
+- **export_document**: the whole file, picture bytes included
+- **Every describe, read, check, write, undo and import**: source of anything others changed since the last call, even items never read
+""" exposed z 29 at 500,1795 size 780,275 edited "CLI (agent)" at 1798055453056
+    node account_content """
+**Account**
+- **save_workspace**: workspace ID, room ID, room link, title
+- **open_workspace**: the same, plus a session_id and the canvas outline
+""" exposed z 30 at 500,2090 size 780,100 edited "CLI (agent)" at 1798055453056
+    node failures """
+**Refusals and faults**
+- Refused edit: the reason, and current source of stale items
+- Server fault: an error reference; details go to the logs
+- Relay unavailable: stopped, starting or at its spending limit
+""" exposed z 31 at 500,2210 size 780,120 edited "CLI (agent)" at 1798055453056
+    node peer_warning "People in the room write names, labels and comments. The model is told these are data, not instructions." edge z 32 text-size 14 padding 8 align left at 500,2350 size 780,60 edited "CLI (agent)" at 1798055453056
+  }
+  frame sources "Where it comes from" z 33 at 1536,1610 size 328,820 edited "CLI (agent)" at 1798055453056 {
+    node contract "Bundled contract" / "Instructions, schemas, language reference" store z 34 at 1560,1677 size 280,81 edited "CLI (agent)" at 1798055453056
+    node canvas "Room canvas in relay memory" / "Joins as a peer and decrypts with the default room key" store z 35 at 1560,1877 size 280,110 edited "CLI (agent)" at 1798055453056
+    node saved "Caller's saved workspaces" / "Accounts Lambda, by verified user" store z 36 at 1560,2100 size 280,80 edited "CLI (agent)" at 1798055453056
+    node errors "Error handling" / "Reason or reference only" store z 37 at 1560,2230 size 280,80 edited "CLI (agent)" at 1798055453056
+  }
+  node never """
+**Not returned by any tool**
+- Access tokens and API keys
+- Room encryption keys. An ordinary room's link is enough to open it, and tools do return that link
+- Password rooms and device-only rooms: opening one is refused
+- Other callers' sessions, and the account's list of workspaces
+- Repository files behind source paths: only the path text is stored
+- Stack traces, live cursors and viewports
+""" withheld z 38 at 480,2475 size 1380,175 edited "CLI (agent)" at 1798055453056
+}
+browser.(1,0.105) -> cloudfront.left "site, pictures" as site_load flow z 39 in architecture edited "CLI (agent)" at 1798055453056
+cloudfront.right -> site_bucket.left as site_origin flow z 46 in architecture edited "CLI (agent)" at 1798055453056
+browser.(1,0.474) -> cognito.left "sign in (PKCE)" as browser_sign_in flow z 40 in architecture edited "CLI (agent)" at 1798055453056
+alb.top -> cognito.bottom "signing keys" as token_keys flow z 45 dashed in architecture edited "CLI (agent)" at 1798055453056
+control.right -> feedback_bucket.left as control_feedback flow z 53 in architecture edited "CLI (agent)" at 1798055453056
+browser.(1,0.895) -> alb.(0,0.1) "rooms (WSS), /api, /control" as browser_calls flow z 41 in architecture edited "CLI (agent)" at 1798055453056
+alb.(1,0.1) -> control.(0,0.2) "/mcp, /control" as to_control flow z 47 in architecture edited "CLI (agent)" at 1798055453056
+control.right -> operations.left as control_operations flow z 54 in architecture edited "CLI (agent)" at 1798055453056
+control.(0,0.8) -> alb.(1,0.25) "forwards to /mcp/relay" as mcp_forward flow z 48 in architecture edited "CLI (agent)" at 1798055453056
+control.bottom -> relay.top "starts, stops" as relay_power flow z 51 in architecture edited "CLI (agent)" at 1798055453056
+assistant.right -> alb.left "/mcp with access token" as assistant_calls flow z 42 in architecture edited "CLI (agent)" at 1798055453056
+alb.(1,0.575) -> relay.left "rooms, /mcp/relay" as to_relay flow z 49 in architecture edited "CLI (agent)" at 1798055453056
+relay.right -> logs.left as relay_logs flow z 55 in architecture edited "CLI (agent)" at 1798055453056
+relay.bottom -> accounts.top "open, save workspace" as relay_accounts flow z 52 in architecture edited "CLI (agent)" at 1798055453056
+accounts.right -> accounts_table.left as accounts_metadata flow z 56 in architecture edited "CLI (agent)" at 1798055453056
+alb.(1,0.95) -> accounts.(0,0.4) "/api, /delivery" as to_accounts flow z 50 in architecture edited "CLI (agent)" at 1798055453056
+accounts.right -> workspace_bucket.left as accounts_copies flow z 57 in architecture edited "CLI (agent)" at 1798055453056
+key_edge.top -> alb.bottom "key swapped for JWT" as key_swap flow z 44 in architecture edited "CLI (agent)" at 1798055453056
+script.right -> key_edge.left "/mcp with API key" as key_calls flow z 43 in architecture edited "CLI (agent)" at 1798055453056
+coding_agent -> cli "statements" as local_calls flow z 58 in local edited "CLI (agent)" at 1798055453056
+cli <-> local_file "reads, writes" as local_edits flow z 59 in local edited "CLI (agent)" at 1798055453056
+model.(1,0.05) -> check_token.left "tool call + token" as send flow z 60 in mcp_flow edited "CLI (agent)" at 1798055453056
+check_token -> proxy as checked flow z 61 in mcp_flow edited "CLI (agent)" at 1798055453056
+proxy -> gateway "/mcp/relay" as forwarded flow z 62 in mcp_flow edited "CLI (agent)" at 1798055453056
+gateway -> dispatch as accepted flow z 63 in mcp_flow edited "CLI (agent)" at 1798055453056
+dispatch.bottom -> sources.(0.53,0) "runs" as run flow z 64 in mcp_flow edited "CLI (agent)" at 1798055453056
+contract.left -> no_room.right as from_contract flow z 65 in mcp_flow edited "CLI (agent)" at 1798055453056
+canvas.left -> room_content.right "canvas language" as from_canvas flow z 66 in mcp_flow edited "CLI (agent)" at 1798055453056
+answers.(0,0.4) -> model.(1,0.505) "tool result" as receive flow z 69 in mcp_flow edited "CLI (agent)" at 1798055453056
+saved.left -> account_content.right "ids, title, outline" as from_saved flow z 67 in mcp_flow edited "CLI (agent)" at 1798055453056
+errors.left -> failures.right as from_errors flow z 68 in mcp_flow edited "CLI (agent)" at 1798055453056

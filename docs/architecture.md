@@ -6,6 +6,9 @@ device. Agents work in a room through MCP tools on the relay, which holds that r
 while they do. Coding agents can also edit a local `.arconis` file through the
 standalone Node CLI, with optional stdio MCP and no account or network requirement.
 
+The [architecture diagram](diagrams/architecture.arconis) shows the deployed system and what the
+hosted MCP endpoint exposes to a model. Open it in Arconis or read it with the CLI.
+
 User workflows are in the [documentation index](README.md). Source paths below are relative to
 `frontend/src/`. The [ADR index](adr/README.md) distinguishes accepted, proposed and superseded
 records; proposed records can describe implemented behavior while awaiting owner approval.

@@ -39,13 +39,15 @@ You do not need a local installation to use the hosted application. For code cha
 with the development guide and repository rules. Infrastructure deployment uses CI/CD;
 automated checks use local fixtures.
 
-| Reference                               | Contents                                                        |
-| --------------------------------------- | --------------------------------------------------------------- |
-| [Development](development.md)           | Local setup, checks, browser testing and contribution workflow. |
-| [Repository rules](../AGENTS.md)        | Source boundaries and instructions for coding agents.           |
-| [Product scope](product.md)             | Current capabilities and practical limits.                      |
-| [Architecture](architecture.md)         | Document model, source ownership, collaboration and storage.    |
-| [Deployment](deployment.md)             | CI deployment, configuration and relay operations.              |
-| [Architecture decisions](adr/README.md) | Decisions, rationale and superseded designs.                    |
-| [Backlog](backlog.md)                   | Planned behavior; entries are not current features.             |
-| [Changelog](../CHANGELOG.md)            | Shipped changes.                                                |
+| Reference                                             | Contents                                                        |
+| ----------------------------------------------------- | --------------------------------------------------------------- |
+| [Development](development.md)                         | Local setup, checks, browser testing and contribution workflow. |
+| [Repository rules](../AGENTS.md)                      | Source boundaries and instructions for coding agents.           |
+| [Product scope](product.md)                           | Current capabilities and practical limits.                      |
+| [Architecture](architecture.md)                       | Document model, source ownership, collaboration and storage.    |
+| [Architecture diagram](diagrams/architecture.arconis) | System overview and what hosted MCP exposes to a model.         |
+| [Deployment](deployment.md)                           | CI deployment, configuration and relay operations.              |
+| [Security testing](security/README.md)                | Security review and penetration test reports.                   |
+| [Architecture decisions](adr/README.md)               | Decisions, rationale and superseded designs.                    |
+| [Backlog](backlog.md)                                 | Planned behavior; entries are not current features.             |
+| [Changelog](../CHANGELOG.md)                          | Shipped changes.                                                |
