@@ -28,8 +28,10 @@ function currentActivity(editor: EditorController): Activity | null {
   if (ui.comments) return { doing: "commenting", ids: [ui.comments] };
   const editing = editId ? [editId] : ui.textEditor;
   if (editing?.length) return { doing: "editing", ids: editing.slice(0, MAX_ACTIVITY_IDS) };
-  const ids = editor.selected().map((item) => item.id);
-  return ids.length ? { doing: "selecting", ids: ids.slice(0, MAX_ACTIVITY_IDS) } : null;
+  // This runs on every editor change, so it reads no more of a large selection than it shares.
+  const cells = editor.graph.getSelectionCells().slice(0, MAX_ACTIVITY_IDS);
+  const ids = cells.map((cell) => cell.id).filter((id) => id !== null);
+  return ids.length ? { doing: "selecting", ids } : null;
 }
 
 /** Shares what this person has selected, is editing or is commenting on, whenever it changes. */
