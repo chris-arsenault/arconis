@@ -59,6 +59,7 @@ const TYPES: Partial<Record<Item["type"], Look>> = {
   band: { fill: "#e6f6f7", line: "none", valign: "top", textSize: 13 },
   line: { line: "#7f8aa3", lineWidth: 2 },
   drawing: { fill: "none", line: "#6554c0", lineWidth: 3, path: "curved", arrow: "none" },
+  stamp: { fill: "none", line: "none" },
   highlight: { fill: "none", line: "#f5bc00", lineWidth: 4 },
   slide: {
     fill: "none",

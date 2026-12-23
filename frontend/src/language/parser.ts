@@ -53,6 +53,7 @@ const ITEM_TYPES = new Set<string>([
   "slide",
   "drawing",
   "highlight",
+  "stamp",
 ]);
 const LINKS: Record<ArrowText, { type: LinkType; arrow: boolean; both: boolean }> = {
   "<->": { type: "line", arrow: true, both: true },

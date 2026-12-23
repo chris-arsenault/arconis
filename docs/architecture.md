@@ -149,7 +149,9 @@ their place. See [repository links](agents.md#repository-links-for-coding-agents
   The `drawing` item remains a world-coordinate path, with an ink geometry (freehand by default)
   and explicit markup membership. Ordinary frames and groups collect paths alongside other content.
   `highlight` references a target, and shared removal policy follows
-  that relation. Semantic appearance resolves closed fills, stroke opacity and gradient terms.
+  that relation. A `stamp` also has a target, with its spot stored as fractions of the target's box;
+  `document/stamps.ts` derives its position on every read, so moving an object writes nothing to
+  its stamps. Tallies are counted from the items. Semantic appearance resolves closed fills, stroke opacity and gradient terms.
   Language attributes, files and MCP read/write carry the same fields.
   `editor/inkCommands.ts` and `inkTransfer.ts` own drawing mutations and Undo/action
   boundaries. `drawingInput.ts` supplies local previews and completes each pointer gesture;
@@ -433,8 +435,9 @@ reaching retired consumers.
   timing. Nothing authenticates who a keyholder is, and removing someone requires a new room, because
   changing the password does not change the key.
 - **Presence.** Names, cursors, native move and resize previews, each person's viewport, laser
-  trails and calls to follow travel on Yjs awareness (`editor/presence.ts`,
-  `editor/laserInput.ts`, `components/Presence.tsx`), adding no document history; the document
+  trails, calls to follow and the objects each person is on travel on Yjs awareness
+  (`editor/presence.ts`, `editor/activity.ts`, `editor/laserInput.ts`, `components/Presence.tsx`,
+  `components/PeerActivity.tsx`), adding no document history; the document
   changes on drop. Following flies through the view history's `travel`, so it records no jumps,
   and ends on the follower's own pointer, wheel or key. Presence coalesces to a bounded rate, and hidden
   tabs send none, so peers time them out until they are shown again. Selection-frame transforms write

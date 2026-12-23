@@ -7,6 +7,8 @@ import { removalClosure } from "./relations";
 import { canHoldAnything } from "./capabilities";
 import { BASE_LAYER, inLayers, layerOf, orderedLayers, type LayerRecord } from "./layers";
 import { BLANK, defaultSize } from "./itemDefaults";
+import { startsAsMarkup } from "./ink";
+import { forgetStamps, isAttachedStamp, stampGeometry, withoutPlace } from "./stamps";
 import { readSources } from "./sourceReferences";
 import { readArrangement } from "./arrangement";
 import { readClock } from "./clock";
@@ -91,6 +93,7 @@ export class CanvasDocument {
         if (typeof id === "string") this.snapshots.delete(id);
         else event.changes.keys.forEach((_change, key) => this.snapshots.delete(key));
       }
+      forgetStamps(this.snapshots);
     });
     this.doc.on("beforeTransaction", () => {
       this.transacting = true;
@@ -136,7 +139,7 @@ export class CanvasDocument {
       width,
       height,
       order: this.nextOrder(),
-      markup: type === "highlight",
+      markup: startsAsMarkup(type),
       tags: [],
       sources: [],
       properties: {},
@@ -220,7 +223,7 @@ export class CanvasDocument {
       ...this.viewGeometry(stored),
       panelCalibration: panelCalibration(stored),
       id,
-      markup: stored.markup ?? stored.type === "highlight",
+      markup: stored.type === "stamp" || (stored.markup ?? stored.type === "highlight"),
       arrange: readArrangement(stored.arrange),
       clock: readClock(stored.clock),
       sources: readSources(stored.sources),
@@ -238,6 +241,8 @@ export class CanvasDocument {
             : camera,
       };
     }
+    if (isAttachedStamp(stored))
+      return { wood: null, ...stampGeometry(stored, this.items, (id) => this.get(id)) };
     if (!isWoodView(stored.wood)) return { wood: null };
     if (isLink(stored as Item)) return { wood: stored.wood };
     const scale = worldPerInch(this.contentScale(stored.inside ?? "").calibration);
@@ -275,6 +280,7 @@ export class CanvasDocument {
     const record = this.items.get(id);
     if (!record) return;
     const current = this.get(id)!;
+    values = withoutPlace(current, values);
     // Contents are in their holder's layer; one leaving its holders stays in the layer it was in.
     if (values.inside !== undefined && values.inside !== current.inside && !("layer" in values)) {
       const layer = values.inside ? "" : layerOf(current, (holder) => this.get(holder));

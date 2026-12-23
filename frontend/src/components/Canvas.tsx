@@ -9,12 +9,14 @@ import { moduleEnabled } from "../document/modules";
 import { splitAtCaret } from "../editor/structureCommands";
 import { bindPresence, itemInHash, peerStates, type PeerState } from "../editor/presence";
 import { bindLaser } from "../editor/laserInput";
+import { bindActivity } from "../editor/activity";
 import { bindClocks } from "../editor/clockTicker";
 import { openRoomView } from "../editor/openingView";
 import { addTaskAfter, taskListOf } from "../editor/stencils";
 import { labelHistory } from "../editor/history";
 import { bindTouchInput } from "../editor/touchInput";
 import { LaserTrail } from "./Presence";
+import { PeerActivity } from "./PeerActivity";
 import { bindPictureInput } from "../editor/pictureInput";
 import { bindClipboardInput } from "../editor/clipboardInput";
 import { SelectionToolbar } from "./SelectionToolbar";
@@ -53,6 +55,7 @@ export function Canvas({
     const unbindClipboard = bindClipboardInput(editor, session);
     const unbindPresence = bindPresence(editor, session);
     const unbindLaser = bindLaser(editor, session);
+    const unbindActivity = bindActivity(editor, session);
     const stopClocks = bindClocks(editor);
     const stopDeepLink = openRoomView(editor, itemInHash(location.hash) ?? "");
     const stopLabels = labelHistory(session.document);
@@ -67,6 +70,7 @@ export function Canvas({
       unbindClipboard();
       unbindPresence();
       unbindLaser();
+      unbindActivity();
       stopClocks();
       stopDeepLink();
       element.removeEventListener("mousemove", updateCursor);
@@ -184,9 +188,11 @@ export function Cursors({
   session,
 }: Readonly<{ editor: EditorController; session: RoomSession }>) {
   useSyncExternalStore(session.subscribe, session.snapshot);
+  const peers = peerStates(session);
   return (
     <div className="cursors" aria-hidden="true">
-      {peerStates(session).map(([id, state]) => (
+      <PeerActivity editor={editor} peers={peers} />
+      {peers.map(([id, state]) => (
         <Fragment key={id}>
           <PeerPreview peer={state} editor={editor} />
           <LaserTrail editor={editor} points={state.laser} color={state.user.color} />

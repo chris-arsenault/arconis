@@ -1,4 +1,14 @@
-import type { PathPoint } from "./types";
+import type { Item, PathPoint } from "./types";
+
+export function boxCorners(box: Pick<Item, "x" | "y" | "width" | "height">): PathPoint[] {
+  const { x, y, width, height } = box;
+  return [
+    [x, y],
+    [x + width, y],
+    [x + width, y + height],
+    [x, y + height],
+  ];
+}
 
 export function inPolygon([x, y]: PathPoint, polygon: PathPoint[]) {
   let inside = false;

@@ -12,12 +12,14 @@ import {
   MoveUpRight,
   Pencil,
   ScanLine,
+  Smile,
   Square,
   Trash2,
   type LucideIcon,
 } from "lucide-react";
 import type { EditorController } from "../editor/controller";
 import { isMarkup } from "../document/ink";
+import { STAMPS } from "../document/stamps";
 import {
   MARKUP_COLORS,
   MARKUP_SIZES,
@@ -25,6 +27,7 @@ import {
   type MarkupSize,
   type MarkupTool,
 } from "../editor/markupPreferences";
+import { stampImage } from "../editor/stampImage";
 import { useNarrowLayout } from "./useNarrowLayout";
 import "./markup.css";
 
@@ -37,6 +40,7 @@ const TOOL_ICONS: Record<MarkupTool, LucideIcon> = {
   brace: Braces,
   cloud: Cloud,
   outline: ScanLine,
+  stamp: Smile,
   eraser: Eraser,
   select: Lasso,
 };
@@ -50,7 +54,7 @@ type Props = Readonly<{ editor: EditorController }>;
 export function MarkupBar({ editor }: Props) {
   const narrow = useNarrowLayout();
   if (editor.tool !== "markup") return null;
-  const { tool, color, size } = editor.drawing.markupChoice;
+  const { tool, color, size, stamp } = editor.drawing.markupChoice;
   return (
     <div
       className="markup-bar"
@@ -60,14 +64,26 @@ export function MarkupBar({ editor }: Props) {
       data-help-topic="drawing#markup"
     >
       <MarkupTools editor={editor} />
-      <Fold
-        narrow={narrow}
-        label="Markup colour"
-        detail="Choose the colour of the next annotation."
-        current={<Swatch color={color} />}
-      >
-        <MarkupColours editor={editor} />
-      </Fold>
+      {/* A stamp has its own colours, so the emoji take the swatches' place. */}
+      {tool === "stamp" ? (
+        <Fold
+          narrow={narrow}
+          label="Stamp emoji"
+          detail="Choose the emoji the next click leaves."
+          current={<Emoji emoji={stamp} />}
+        >
+          <MarkupStamps editor={editor} />
+        </Fold>
+      ) : (
+        <Fold
+          narrow={narrow}
+          label="Markup colour"
+          detail="Choose the colour of the next annotation."
+          current={<Swatch color={color} />}
+        >
+          <MarkupColours editor={editor} />
+        </Fold>
+      )}
       <Fold
         narrow={narrow}
         label="Markup size"
@@ -100,6 +116,26 @@ function MarkupTools({ editor }: Props) {
           </button>
         );
       })}
+    </div>
+  );
+}
+
+function MarkupStamps({ editor }: Props) {
+  const { stamp } = editor.drawing.markupChoice;
+  return (
+    <div className="markup-group" role="group" aria-label="Stamp emoji">
+      {STAMPS.map(({ emoji, name }) => (
+        <button
+          key={emoji}
+          aria-label={name}
+          aria-pressed={stamp === emoji}
+          data-hint={`${name} stamp`}
+          data-hint-detail="Click objects to stick this emoji on them, once for each click."
+          onClick={() => editor.drawing.chooseMarkup({ stamp: emoji })}
+        >
+          <Emoji emoji={emoji} />
+        </button>
+      ))}
     </div>
   );
 }
@@ -187,6 +223,10 @@ function MarkupHousekeeping({ editor }: Props) {
       </button>
     </div>
   );
+}
+
+function Emoji({ emoji }: Readonly<{ emoji: string }>) {
+  return <img src={stampImage(emoji)} alt="" width="20" height="20" />;
 }
 
 function Swatch({ color }: Readonly<{ color: string }>) {

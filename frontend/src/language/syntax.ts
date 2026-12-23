@@ -23,6 +23,7 @@ import type { ModuleId } from "../document/modules";
 export const DRAWING_WORDS = new Set([
   "ink",
   "target",
+  "spot",
   "markup",
   "workspace",
   "locked",
@@ -101,7 +102,9 @@ export type Attribute =
   | { kind: "panelScale"; value: Calibration | null; magnify: boolean }
   | { kind: "panelPadding"; value: number }
   | { kind: "ink"; ink: InkKind }
+  /** An empty ref lets a stamp go from its object. */
   | { kind: "target"; ref: string }
+  | { kind: "spot"; spot: Port }
   | { kind: "flag"; flag: Flag; value: boolean }
   /** How a topic's tree is tidied, remembered by the topic. */
   | { kind: "tidy"; options: TreeLayoutOptions }

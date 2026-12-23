@@ -2,7 +2,8 @@ import type { CanvasDocument } from "../document/canvasDocument";
 import { effectiveAppearance } from "../document/appearance";
 import { isMarkup } from "../document/ink";
 import { cutInk } from "../document/inkErase";
-import { pathsTouch } from "../document/inkHit";
+import { boxCorners, inPolygon, pathsTouch } from "../document/inkHit";
+import { canCarryStamps, spotAt } from "../document/stamps";
 import { creationOffset, creationValues } from "./zoom";
 import {
   isBox,
@@ -15,7 +16,15 @@ import {
 
 export interface InkSettings {
   mode:
-    "pen" | "highlighter" | "highlight" | "eraser" | "lasso" | "fill" | "eyedropper" | "precision";
+    | "pen"
+    | "highlighter"
+    | "highlight"
+    | "stamp"
+    | "eraser"
+    | "lasso"
+    | "fill"
+    | "eyedropper"
+    | "precision";
   shape: InkKind;
   color: string;
   width: number;
@@ -112,6 +121,34 @@ export function recolorInk(canvas: CanvasDocument, items: Item[], color: string)
   );
 }
 
+function stampTouched(item: Item, sweep: PathPoint[], radius: number) {
+  const box = boxCorners(item);
+  return (
+    sweep.some((point) => inPolygon(point, box)) || pathsTouch([...box, box[0]], sweep, radius)
+  );
+}
+
+/** Sticks an emoji to an object at the point clicked, or leaves it on the empty canvas there. */
+export function addStamp(
+  canvas: CanvasDocument,
+  emoji: string,
+  [x, y]: PathPoint,
+  size: number,
+  targetId = ""
+) {
+  const item = targetId ? canvas.get(targetId) : null;
+  const target = item && canCarryStamps(item) ? item : null;
+  return inkAction(canvas, () =>
+    canvas.create("stamp", x - size / 2, y - size / 2, {
+      name: emoji,
+      width: size,
+      height: size,
+      target: target?.id ?? "",
+      spot: target ? spotAt([x, y], target, target.look.rotation) : null,
+    })
+  );
+}
+
 export function eraseWholeInk(
   canvas: CanvasDocument,
   items: Item[],
@@ -119,7 +156,11 @@ export function eraseWholeInk(
   radius: number
 ) {
   const ids = items
-    .filter((item) => item.type === "drawing" && pathsTouch(item.points, sweep, radius))
+    .filter((item) =>
+      item.type === "stamp"
+        ? stampTouched(item, sweep, radius)
+        : item.type === "drawing" && pathsTouch(item.points, sweep, radius)
+    )
     .map((item) => item.id);
   inkAction(canvas, () => canvas.remove(ids));
 }

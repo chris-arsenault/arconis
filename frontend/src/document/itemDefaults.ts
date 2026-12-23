@@ -9,6 +9,7 @@ export function defaultSize(type: ItemType, stencil = "rectangle"): [number, num
     frame: [320, 220],
     slide: [1280, 720],
     card: [260, 72],
+    stamp: [36, 36],
   };
   if (type === "node" && stencil === "icon") return [64, 64];
   if (type === "node" && stencil === "junction") return [10, 10];
@@ -52,6 +53,7 @@ export const BLANK: Omit<Item, "id" | "type"> = {
   layer: "",
   ink: "freehand",
   target: "",
+  spot: null,
   locked: false,
   collapsed: false,
   jump: false,

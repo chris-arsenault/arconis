@@ -1,12 +1,13 @@
 import type { RoomSession } from "../collaboration/room";
 import type { View } from "../document/types";
+import { readActivity, type Activity } from "./activity";
 import type { EditorController } from "./controller";
 import type { PreviewBox } from "./preview";
 import { flyToView } from "./views";
 
 /**
  * What each participant shares beyond the document: their name, cursor, drag preview, where
- * they are looking, a fading laser and a call to look at their view.
+ * they are looking, a fading laser, a call to look at their view and the objects they are on.
  * All of it rides on awareness and writes nothing to the document.
  */
 export interface PeerState {
@@ -16,6 +17,7 @@ export interface PeerState {
   viewport: { center: { x: number; y: number }; zoom: number } | null;
   laser: { x: number; y: number; at: number }[];
   spotlight: { at: number } | null;
+  activity: Activity | null;
 }
 /** Awareness fields arrive independently; normalize the wire boundary before using presence. */
 export function readPeerState(value: unknown): PeerState {
@@ -27,6 +29,7 @@ export function readPeerState(value: unknown): PeerState {
     viewport: state.viewport ?? null,
     laser: state.laser ?? [],
     spotlight: state.spotlight ?? null,
+    activity: readActivity(state.activity),
   };
 }
 

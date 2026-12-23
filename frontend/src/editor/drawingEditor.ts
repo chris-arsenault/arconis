@@ -11,10 +11,11 @@ import type { EditorController } from "./controller";
 import { highlighted, isMarkup } from "../document/ink";
 import { visibleItems } from "../document/relations";
 import { layerOf, hiddenByLayers } from "../document/layers";
-import { inPolygon, pathDistance } from "../document/inkHit";
+import { boxCorners, inPolygon, pathDistance } from "../document/inkHit";
 import type { Item, PathPoint } from "../document/types";
 import {
   addInk,
+  addStamp,
   clearInk,
   closeInk,
   fillInk,
@@ -23,12 +24,7 @@ import {
 } from "./inkCommands";
 import { DrawingPreferences, DRAWING_PREFERENCES_KEY } from "./drawingPreferences";
 import { DRAWING_TOOLS, isInkTool, type DrawingTool, type InkTarget } from "./drawingTools";
-import {
-  MarkupPreferences,
-  MARKUP_PREFERENCES_KEY,
-  type MarkupSize,
-  type MarkupTool,
-} from "./markupPreferences";
+import { MarkupPreferences, MARKUP_PREFERENCES_KEY, type MarkupChoice } from "./markupPreferences";
 import { changeInkStyle } from "./inkStyle";
 import { transferInk } from "./inkTransfer";
 
@@ -74,8 +70,8 @@ export class DrawingEditor {
   get brushTool() {
     return this.preferences.tool;
   }
-  /** Markup's remembered tool, colour and size: what the Markup bar shows and edits. */
-  get markupChoice(): Readonly<{ tool: MarkupTool; color: string; size: MarkupSize }> {
+  /** Markup's remembered choices: what the Markup bar shows and edits. */
+  get markupChoice(): Readonly<MarkupChoice> {
     return this.markupPreferences;
   }
   get favorites() {
@@ -154,8 +150,8 @@ export class DrawingEditor {
     this.editor.setTool("draw");
     this.changed();
   }
-  /** Changing Markup's tool, colour or size arms Markup and leaves the Draw brush alone. */
-  chooseMarkup(choice: Partial<{ tool: MarkupTool; color: string; size: MarkupSize }>) {
+  /** Changing any of Markup's choices arms Markup and leaves the Draw brush alone. */
+  chooseMarkup(choice: Partial<MarkupChoice>) {
     this.gestureVersion++;
     Object.assign(this.markupPreferences, choice);
     savePreferences(MARKUP_PREFERENCES_KEY, this.markupPreferences.serialize());
@@ -205,7 +201,7 @@ export class DrawingEditor {
       .filter((item) => !isMarkup(item) || this.visible)
       .filter(
         (item) =>
-          (item.type === "drawing" || (outlines && item.type === "highlight")) &&
+          (["drawing", "stamp"].includes(item.type) || (outlines && item.type === "highlight")) &&
           !item.locked &&
           !hidden.has(item.id) &&
           (allLayers ||
@@ -228,7 +224,12 @@ export class DrawingEditor {
     const scale = this.editor.graph.view.scale;
     return (this.settings.width * creationOffset(scale)) / 2 + extra / scale;
   }
+  private stamp(point: PathPoint, target?: string) {
+    const size = this.settings.width * creationOffset(this.editor.graph.view.scale);
+    addStamp(this.editor.document, this.markupPreferences.stamp, point, size, target);
+  }
   click(point: PathPoint, target?: string) {
+    if (this.settings.mode === "stamp") return this.stamp(point, target);
     const canvas = this.editor.document,
       { mode } = this.settings;
     if (mode === "highlight" && target)
@@ -238,13 +239,14 @@ export class DrawingEditor {
       (mode === "eyedropper" && target ? canvas.get(target) : undefined);
     if (!item) return;
     if (mode === "fill") fillInk(canvas, item, this.settings);
-    if (mode === "eyedropper") {
-      const appearance = effectiveAppearance(item, canvas.namedStyle(item.style));
-      this.preferences.choose(this.preferences.sampleTool);
-      this.update({
-        [this.colorTarget]: this.colorTarget === "fill" ? appearance.fill : appearance.line,
-      });
-    }
+    if (mode === "eyedropper") this.sample(item);
+  }
+  private sample(item: Item) {
+    const appearance = effectiveAppearance(item, this.editor.document.namedStyle(item.style));
+    this.preferences.choose(this.preferences.sampleTool);
+    this.update({
+      [this.colorTarget]: this.colorTarget === "fill" ? appearance.fill : appearance.line,
+    });
   }
   lasso(points: PathPoint[], append: boolean) {
     const items = new Map(this.editor.document.list().map((item) => [item.id, item]));
@@ -260,12 +262,5 @@ export class DrawingEditor {
 }
 
 function selectionPoints(item: Item, items: Map<string, Item>): PathPoint[] {
-  if (item.type !== "highlight") return item.points;
-  const { x, y, width, height } = highlighted(item, items);
-  return [
-    [x, y],
-    [x + width, y],
-    [x + width, y + height],
-    [x, y + height],
-  ];
+  return item.type === "drawing" ? item.points : boxCorners(highlighted(item, items));
 }

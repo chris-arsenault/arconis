@@ -90,7 +90,12 @@ export const DRAWING_SHAPES: { id: Exclude<InkKind, "freehand">; label: string }
 
 /** The Draw tool a brush belongs to: a brush that paints is Freehand or Vector by its geometry. */
 export function drawingToolOf(settings: Pick<InkSettings, "mode" | "shape">): DrawingTool {
-  if (settings.mode === "pen" || settings.mode === "highlighter" || settings.mode === "highlight")
+  if (
+    settings.mode === "pen" ||
+    settings.mode === "highlighter" ||
+    settings.mode === "highlight" ||
+    settings.mode === "stamp"
+  )
     return settings.shape === "freehand" ? "freehand" : "vector";
   return settings.mode;
 }

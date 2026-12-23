@@ -29,6 +29,7 @@ const ROUTING = {
   clock: { item: "describe", link: "reject", style: "reject", arrangement: "ignore" },
   ink: { item: "describe", link: "reject", style: "reject", arrangement: "ignore" },
   target: { item: "describe", link: "reject", style: "reject", arrangement: "ignore" },
+  spot: { item: "describe", link: "reject", style: "reject", arrangement: "ignore" },
   word: { item: "describe", link: "link", style: "reject", arrangement: "ignore" },
   look: { item: "describe", link: "link", style: "style", arrangement: "ignore" },
   icon: { item: "describe", link: "reject", style: "reject", arrangement: "ignore" },

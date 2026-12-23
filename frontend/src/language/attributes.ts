@@ -253,7 +253,12 @@ const PARSERS: Record<string, (cursor: Cursor) => Attribute> = {
     return { kind: "tidy", options };
   },
   clock: clockAttribute,
-  target: (cursor) => ({ kind: "target", ref: cursor.ref() }),
+  target: (cursor) => ({ kind: "target", ref: cursor.word("none") ? "" : cursor.ref() }),
+  spot: (cursor) => {
+    // Older canvases can have a named style called spot.
+    if (!cursor.kindIs("number")) return { kind: "word", word: "spot" };
+    return { kind: "spot", spot: cursor.point("a spot as fractions of the object") };
+  },
   // Not bare `layer`: canvases already use that word as a style's name.
   "in-layer": (cursor) => ({ kind: "layer", ref: cursor.ref("a layer's id") }),
   ink: (cursor) => {

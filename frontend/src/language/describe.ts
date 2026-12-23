@@ -109,8 +109,14 @@ const DESCRIBE: { [K in Described["kind"]]: Describer<K> } = {
   },
   layer: (item, attribute, { draft, line }) => assignLayer(draft, item, attribute.ref, line),
   target: (item, attribute, { draft, line }) => {
-    if (item.type !== "highlight") throw new LanguageError("Only a highlight has a target.", line);
-    draft.highlights.push({ id: item.id, ref: attribute.ref, line });
+    if (item.type !== "highlight" && item.type !== "stamp")
+      throw new LanguageError("Only a highlight or a stamp has a target.", line);
+    if (attribute.ref) draft.highlights.push({ id: item.id, ref: attribute.ref, line });
+    else Object.assign(item, { target: "", spot: null });
+  },
+  spot: (item, attribute, { line }) => {
+    if (item.type !== "stamp") throw new LanguageError("Only a stamp has a spot.", line);
+    item.spot = attribute.spot;
   },
   word: (item, attribute, context) => word(item, attribute.word, context),
   look: (item, attribute) => {

@@ -41,7 +41,10 @@ Cancel or Escape leaves password entry and returns to the previous room, or home
 
 ## See where others are
 
-The participant badge in the header opens the list of who is here. **Follow** beside a name
+An object someone else has selected is outlined in their colour with their name above it. The name
+also says when they are editing its text or commenting on it.
+
+The participant badge in the header opens the list of who is here and what each is on. **Follow** beside a name
 makes their view yours: as they pan and zoom, so do you, until you move the view, scroll or
 press a key of your own, or choose **Stop following** in the pill at the bottom. **Bring
 everyone to me** shows the others a banner with your name; each decides whether to follow or
@@ -59,9 +62,9 @@ property panel names who changed it most recently.
 
 Object edits, relationships, comments, slides, named styles, jump points, scale calibration and
 markup are shared.
-Names, cursors and dashed drag previews show who is present and what they are moving.
+Names, cursors, outlines and dashed drag previews show who is present and what they are working on.
 
-Your viewport, selection, display units, grid settings, hidden layers, drawing preferences,
+Your viewport, display units, grid settings, hidden layers, drawing preferences,
 markup visibility and active presentation stay local. A shared jump point lets each person fly
 to the same object without moving everyone else there.
 

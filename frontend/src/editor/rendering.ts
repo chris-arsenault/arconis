@@ -38,7 +38,7 @@ ImageShape.prototype.updateBoundingBox = geometricBoundingBox;
 RectangleShape.prototype.updateBoundingBox = geometricBoundingBox;
 EllipseShape.prototype.updateBoundingBox = geometricBoundingBox;
 
-const escapeLabel = (value: unknown) =>
+export const escapeLabel = (value: unknown) =>
   escapeText(typeof value === "string" || typeof value === "number" ? String(value) : "");
 
 /** Keys `objectStyle` sets for the label alone: a subtitle, a badge's image and the properties. */

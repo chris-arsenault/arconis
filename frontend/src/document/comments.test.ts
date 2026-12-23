@@ -7,7 +7,7 @@ import {
   deleteComment,
   groupThreads,
   listComments,
-  openThreadCounts,
+  openDiscussions,
   parseComment,
   setResolved,
 } from "./comments";
@@ -43,11 +43,11 @@ describe("threads", () => {
     const first = addComment(document, { on: box, author: "A", text: "1" });
     addComment(document, { on: box, author: "A", text: "2" });
     addComment(document, { on: box, author: "A", text: "reply", thread: first });
-    expect(openThreadCounts(listComments(document)).get(box)).toBe(2);
+    expect(openDiscussions(listComments(document)).get(box)?.count).toBe(2);
     setResolved(document, first, true);
-    expect(openThreadCounts(listComments(document)).get(box)).toBe(1);
+    expect(openDiscussions(listComments(document)).get(box)?.count).toBe(1);
     setResolved(document, first, false);
-    expect(openThreadCounts(listComments(document)).get(box)).toBe(2);
+    expect(openDiscussions(listComments(document)).get(box)?.count).toBe(2);
   });
 
   it("deletes a thread with its replies, and a reply on its own", () => {

@@ -28,6 +28,7 @@ const STATEMENT_WORDS = new Set([
   "slide",
   "drawing",
   "highlight",
+  "stamp",
   "arconis",
   "title",
   "scale",

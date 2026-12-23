@@ -77,8 +77,12 @@ Planned-but-not-built work. Each item is a positive assertion of future-state be
 
 ## Facilitation
 
-- Add voting, when group activities are designed. The canvas comes first. A vote is presence
-  state like the laser, and its result can be written to a marker or property.
+- Add a voting mode beside ad hoc [stamps](drawing.md#vote-with-stamps). Someone starts a vote on
+  the selected objects or a frame's contents, with a question, a number of votes each and an
+  optional timer. People click to place and take back votes, and mark themselves done. Counts stay
+  hidden until the vote is revealed; the results rank the objects and can be written to a property.
+  A vote and each voter's ballot are shared records beside comments, outside Undo, so a ballot
+  outlasts a closed tab. Rooms have no verified identities, so a ballot belongs to a browser.
 - Ping a spot for everyone with a long press on the canvas, drawn in the pinger's colour. A ping
   outside a person's view shows as an arrow at the edge of their window pointing toward it. On
   touch, where a long press opens the ring, ping is a wedge of that ring.

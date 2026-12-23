@@ -18,6 +18,7 @@ import { lookEntries } from "./look";
 import { exportItems } from "../document/exportItems";
 import { selectedItems } from "../document/relations";
 import { renamePictures } from "../document/pictures";
+import { isAttachedStamp } from "../document/stamps";
 import { isWebLink } from "./fields";
 import type { Clock } from "../document/clock";
 import type { Calibration } from "../document/units";
@@ -224,6 +225,7 @@ function inkWords(item: Item) {
     parts.push(item.markup ? "markup" : "workspace");
   if (item.type === "drawing") parts.push("ink", item.ink);
   if (item.target) parts.push("target", item.target);
+  if (item.spot) parts.push("spot", pair(...item.spot));
   return parts;
 }
 
@@ -249,7 +251,7 @@ export function itemStatement(item: Item, standalone = false) {
   parts.push(...fieldWords(item), ...lookWords(item.look));
   if (item.type === "drawing") parts.push("points", ...item.points.map(([x, y]) => pair(x, y)));
   else {
-    parts.push("at", pair(item.x, item.y));
+    if (!isAttachedStamp(item)) parts.push("at", pair(item.x, item.y));
     parts.push("size", pair(item.width, item.height));
   }
   if (standalone && item.inside) parts.push("in", item.inside);

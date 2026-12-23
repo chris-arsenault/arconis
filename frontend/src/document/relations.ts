@@ -67,7 +67,7 @@ export function removalClosure(items: Item[], ids: Iterable<string>) {
 function removedWith(item: Item, removed: Set<string>) {
   const related = [item.inside, item.onLine];
   if (isLink(item)) related.push(item.from, item.to);
-  if (item.type === "highlight") related.push(item.target ?? "");
+  if (item.target) related.push(item.target);
   return related.some((id) => removed.has(id));
 }
 

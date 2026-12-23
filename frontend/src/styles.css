@@ -2729,6 +2729,19 @@ input.outline-name {
   gap: 8px;
   padding: 4px 2px;
 }
+.participant-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.participant-name small {
+  max-width: 180px;
+  overflow: hidden;
+  color: var(--text-soft);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .participants li .text-action {
   margin-left: auto;
 }
@@ -2923,6 +2936,33 @@ input.outline-name {
   inset: 0;
   pointer-events: none;
   overflow: hidden;
+}
+.peer-activity {
+  position: absolute;
+  border: 1.5px solid;
+  border-radius: 6px;
+}
+.peer-activity.working {
+  border-width: 2.5px;
+}
+.peer-activity-names {
+  position: absolute;
+  bottom: 100%;
+  left: -1px;
+  display: flex;
+  gap: 3px;
+  margin-bottom: 1px;
+}
+.peer-activity-names span {
+  max-width: 160px;
+  padding: 1px 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 10px;
+  line-height: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .peer-cursor {
   position: absolute;

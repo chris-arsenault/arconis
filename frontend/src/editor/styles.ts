@@ -12,6 +12,7 @@ import "./inkShape";
 import { LINE_SHAPE } from "./lineJumps";
 import { SEPARATOR_SHAPE } from "./separatorShape";
 import { MARKERS } from "./markers";
+import { stampImage } from "./stampImage";
 import { isMarkup } from "../document/ink";
 
 /**
@@ -322,6 +323,8 @@ export function objectStyle(
 function applyAssets(item: Item, style: Style, look: Look, resolvePicture: PictureSource) {
   if (item.icon && (item.type === "node" || item.type === "card")) applyIcon(item, style, look);
   if (item.type === "picture") applyPicture(item, style, resolvePicture);
+  if (item.type === "stamp")
+    Object.assign(style, { shape: "image", image: stampImage(item.name), noLabel: true });
 }
 
 /**

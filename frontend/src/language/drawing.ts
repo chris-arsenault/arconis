@@ -4,6 +4,7 @@ import { isBox, isLink, type Item } from "../document/types";
 import { resizedPanelContents } from "../document/panelResize";
 import { magnification, magnifyContents } from "../document/panelScale";
 import type { Calibration } from "../document/units";
+import { canCarryStamps, isAttachedStamp, stampPlace } from "../document/stamps";
 import type { Attribute } from "./syntax";
 import type { Draft } from "./draft";
 import { LanguageError } from "./lexer";
@@ -33,11 +34,21 @@ export function resolveDrawingTargets(draft: Draft) {
     draft.items.get(id)!.onLine = draft.resolve(ref, line);
   for (const { id, ref, line } of draft.highlights) {
     const target = draft.item(ref, line);
+    const mark = draft.items.get(id)!;
     if (!isBox(target) || target.type === "highlight")
       throw new LanguageError("Highlight a workspace object with a box.", line);
-    const highlight = draft.items.get(id)!;
-    highlight.target = target.id;
-    if (highlight.markup !== false) highlight.inside = "";
+    if (mark.type === "stamp" && !canCarryStamps(target))
+      throw new LanguageError("Stamp a workspace object, not markup, a band or a slide.", line);
+    mark.target = target.id;
+    if (mark.markup !== false) mark.inside = "";
+  }
+  placeStamps(draft);
+}
+
+function placeStamps(draft: Draft) {
+  for (const item of draft.items.values()) {
+    const target = isAttachedStamp(item) ? draft.items.get(item.target) : undefined;
+    if (target) Object.assign(item, stampPlace(item, target));
   }
 }
 

@@ -9,6 +9,7 @@ import type { Extent } from "./placement";
 import { authoredLook } from "../document/appearance";
 import type { LayerRecord } from "../document/layers";
 import { BLANK } from "../document/itemDefaults";
+import { startsAsMarkup } from "../document/ink";
 import { requestedId, type ItemStatement } from "./syntax";
 import type { Calibration } from "../document/units";
 import { contentScale } from "../document/panelScale";
@@ -125,7 +126,7 @@ export class Draft {
       order: this.nextOrder(),
       name: statement.name.kind === "set" ? statement.name.value : "",
       subtitle: statement.subtitle.kind === "set" ? statement.subtitle.value : "",
-      markup: statement.type === "highlight",
+      markup: startsAsMarkup(statement.type),
     };
     if (item.type === "view3d") item.scene = requested || item.id;
     this.add(item, requested);

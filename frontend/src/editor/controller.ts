@@ -342,7 +342,7 @@ export class EditorController {
   edit(id: string, selectText = false) {
     const item = this.document.get(id);
     if (item?.locked) return;
-    if (item?.type === "drawing") return;
+    if (item?.type === "drawing" || item?.type === "stamp") return;
     this.editId = id;
     this.selectOnEdit = selectText;
     this.emit();

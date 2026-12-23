@@ -41,6 +41,28 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.object-metadata .metadata-comments {
+  min-width: 0;
+  max-width: 100%;
+}
+.object-metadata .metadata-comments svg {
+  flex: none;
+}
+.object-metadata .metadata-excerpt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.object-metadata .metadata-stamps > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.object-metadata .metadata-stamps {
+  flex-wrap: wrap;
+  gap: 0 6px;
+  max-width: 100%;
+}
 .object-metadata .metadata-comments,
 .object-metadata .metadata-marker[aria-pressed="true"] {
   color: var(--pressed-text);

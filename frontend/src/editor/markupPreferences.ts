@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { InkSettings } from "./inkCommands";
 import type { DrawingCursor } from "./drawingTools";
 import { DEFAULT_BRUSH } from "./drawingPreferences";
+import { STAMPS } from "../document/stamps";
 
 export const MARKUP_PREFERENCES_KEY = "arconis-markup-tools";
 
@@ -14,6 +15,7 @@ export type MarkupTool =
   | "brace"
   | "cloud"
   | "outline"
+  | "stamp"
   | "eraser"
   | "select";
 export type MarkupSize = "small" | "medium" | "large";
@@ -68,6 +70,15 @@ export const MARKUP_TOOLS = {
     widths: PEN_WIDTHS,
     opacity: 100,
   },
+  stamp: {
+    label: "Stamp",
+    hint: "Click an object to stick an emoji on it. Stamps follow their object and are counted beneath it.",
+    cursor: "target",
+    mode: "stamp",
+    shape: "freehand",
+    widths: { small: 24, medium: 36, large: 56 },
+    opacity: 100,
+  },
   eraser: {
     label: "Erase",
     hint: "Click or sweep across annotations to remove them.",
@@ -88,6 +99,14 @@ export const MARKUP_TOOLS = {
   },
 } satisfies Record<MarkupTool, MarkupToolSpec>;
 
+/** What Markup remembers, and what its bar chooses. */
+export interface MarkupChoice {
+  tool: MarkupTool;
+  color: string;
+  size: MarkupSize;
+  stamp: string;
+}
+
 export const MARKUP_COLORS = [
   { color: "#e03131", name: "Red" },
   { color: "#f08c00", name: "Orange" },
@@ -107,17 +126,19 @@ const schema = z
     tool: z.enum(Object.keys(MARKUP_TOOLS) as [MarkupTool, ...MarkupTool[]]),
     color: z.string().regex(/^#[0-9a-f]{6}$/i),
     size: z.enum(["small", "medium", "large"]),
+    stamp: z.enum(STAMPS.map(({ emoji }) => emoji)),
   })
   .partial();
 
 /**
- * Markup's own remembered tool, colour and size, kept apart from the Draw brushes so a review
+ * Markup's own remembered tool, colour, size and stamp, kept apart from the Draw brushes so a review
  * pen never changes an artist's brush. One colour and one size apply to every markup tool.
  */
 export class MarkupPreferences {
   tool: MarkupTool = "pen";
   color = MARKUP_COLORS[0].color;
   size: MarkupSize = "medium";
+  stamp = STAMPS[0].emoji;
 
   constructor(saved: unknown = null) {
     const parsed = schema.safeParse(saved);
@@ -142,6 +163,6 @@ export class MarkupPreferences {
   }
 
   serialize() {
-    return { tool: this.tool, color: this.color, size: this.size };
+    return { tool: this.tool, color: this.color, size: this.size, stamp: this.stamp };
   }
 }

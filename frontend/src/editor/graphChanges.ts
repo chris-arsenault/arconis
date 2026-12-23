@@ -16,6 +16,7 @@ import { dockedFollowers } from "../document/docking";
 import { TASKS_TAG } from "./stencils";
 import { panelResizeChanges } from "../document/panelResize";
 import { authoredLook } from "../document/appearance";
+import { isAttachedStamp, spotAt } from "../document/stamps";
 
 export function commitGraph(graph: Graph, document: CanvasDocument, edit?: UndoableEdit) {
   const before = document.list();
@@ -133,12 +134,28 @@ function commitExisting(
   if (existing.collapsed && isFrame(existing)) delete values.height;
   followEdges(existing, values, document);
   joinTaskList(existing, values, document);
+  moveStamp(cell, existing, values, document);
   document.patch(cell.id!, values);
   // Native rotation handles write the angle to the cell style, not its geometry.
   const rotation = cell.getStyle().rotation;
   if (rotation !== undefined && rotation !== existing.look.rotation)
     document.patchLook(cell.id!, { rotation });
   if (cell.isEdge()) commitPorts(cell, existing, document);
+}
+
+/**
+ * An attached stamp a person dragged takes a new spot on its object. The object's own cell gives
+ * its box, since both may have moved in this edit.
+ */
+function moveStamp(cell: Cell, existing: Item, values: Partial<Item>, document: CanvasDocument) {
+  if (!isAttachedStamp(existing) || (values.x === existing.x && values.y === existing.y)) return;
+  const target = document.get(existing.target);
+  // Annotations are top level, so their parent holds every object, however deeply nested.
+  const holder = target && cell.parent?.filterDescendants((each) => each.id === target.id)[0];
+  if (!holder?.geometry) return;
+  const { x, y, width, height } = { ...existing, ...values };
+  const box = { ...target!, ...cellValues(holder, document) };
+  values.spot = spotAt([x + width / 2, y + height / 2], box, target!.look.rotation);
 }
 
 /** Frames docked to a resized frame's edges move their edges with it. */

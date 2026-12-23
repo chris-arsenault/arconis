@@ -5,18 +5,18 @@ import { isMarkup } from "./ink";
 /** A separator is a bare rule: it draws no text and has nothing to fill. */
 const isSeparator = (item: Item) => item.type === "node" && item.stencil === "separator";
 export const hasText = (item: Item) =>
-  item.type !== "drawing" && item.type !== "highlight" && !isSeparator(item);
+  !["drawing", "highlight", "stamp"].includes(item.type) && !isSeparator(item);
 export const hasSubtitle = (item: Item) =>
   ["node", "card", "band"].includes(item.type) && !item.onLine && !isSeparator(item);
 export const hasFill = (item: Item) =>
   (isBox(item) || (item.type === "drawing" && item.look.closed === true)) &&
   item.type !== "text" &&
   item.type !== "picture" &&
+  item.type !== "stamp" &&
   !isSeparator(item) &&
   !(item.type === "node" && item.stencil === "icon");
 export const hasLine = (item: Item) =>
-  item.type !== "note" &&
-  item.type !== "text" &&
+  !["note", "text", "stamp"].includes(item.type) &&
   !(item.type === "node" && item.stencil === "icon");
 export const canColorIcon = (item: Item) => item.icon.startsWith("lucide:");
 export const hasRectangleCorners = (item: Item) =>
@@ -30,11 +30,13 @@ export const textCanResize = (item: Item) =>
   (["text", "note", "card"].includes(item.type) ||
     (item.type === "node" && !["icon", "junction", "separator"].includes(item.stencil)));
 export const canRotate = (item: Item) =>
-  !isFrame(item) && item.type !== "slide" && !isLockedIcon(item);
+  !isFrame(item) && item.type !== "slide" && item.type !== "stamp" && !isLockedIcon(item);
 /** Numeric dimension controls preserve these objects' aspect ratio. */
-export const keepsAspectOnResize = (item: Item) => isLockedIcon(item) || item.type === "slide";
+export const keepsAspectOnResize = (item: Item) =>
+  isLockedIcon(item) || item.type === "slide" || item.type === "stamp";
 /** Collective transforms historically preserve picture dimensions as well as vendor icons. */
-export const keepsAspectOnTransform = (item: Item) => isLockedIcon(item) || item.type === "picture";
+export const keepsAspectOnTransform = (item: Item) =>
+  isLockedIcon(item) || item.type === "picture" || item.type === "stamp";
 
 /**
  * Ordinary placement excludes annotations. A slide is a

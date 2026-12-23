@@ -68,7 +68,8 @@ affecting the canvas selection.
 Open **Tools → Settings** to control your canvas display. One **Indicators** setting covers
 comments, tags, markers, relationships and task/lock signs: **Show**, **Selected** or **Hide**. The
 preference stays in your browser; hidden indicators leave their information available in Properties.
-Unselected objects use compact icons, with tag names and single-item counts expanding on selection.
+Indicators read the same whether or not their object is selected: the first tag by name, the number
+of relationships, a count of each stamp, and who commented last with the start of what they wrote.
 Indicators stack with their objects and rise while selected. Settings also offers markup and grid
 visibility, alongside their existing drawing and view controls.
 
@@ -254,8 +255,9 @@ property panel's Comments section only counts the threads and opens the modal. L
 their label; slides' comments remain their [speaker notes](slides.md#add-speaker-notes).
 
 Everyone sees shared comments signed with the display name used when they were written. The
-object's comment badge counts open threads without changing the label layout. Comments stay outside document Undo; undoing an
-object's deletion brings its retained comments back with it.
+object's comment badge shows the newest open comment and its author, with the number of open threads
+when there are several. A slide's badge keeps its speaker notes to itself. Comments stay outside
+document Undo; undoing an object's deletion brings its retained comments back with it.
 
 ## Scale, units and measurement
 

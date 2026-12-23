@@ -1,4 +1,4 @@
-import { InternalEvent, type CellState, type RubberBandHandler } from "@maxgraph/core";
+import { InternalEvent, type Cell, type CellState, type RubberBandHandler } from "@maxgraph/core";
 import type { EditorController } from "./controller";
 import { closeMenu, openMenu } from "./ui";
 import { commandContext } from "./registry";
@@ -26,9 +26,14 @@ export function cellAt(editor: EditorController, event: MouseEvent) {
     null,
     true,
     true,
-    (state: CellState) =>
-      isPassive(state.cell) || editor.document.get(state.cell.id ?? "")?.type === "highlight"
+    (state: CellState) => isPassive(state.cell) || annotates(editor, state.cell)
   );
+}
+
+/** Outlines and stamps let the pointer through to their object, until a stamp is selected. */
+function annotates(editor: EditorController, cell: Cell) {
+  const type = editor.document.get(cell.id ?? "")?.type;
+  return type === "highlight" || (type === "stamp" && !editor.graph.isCellSelected(cell));
 }
 
 function metadataOwner(editor: EditorController, target: EventTarget | null) {

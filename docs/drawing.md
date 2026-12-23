@@ -27,10 +27,12 @@ the side panels stay as they were, so the stencils remain in reach while you ann
 | Brace              | Drag across what the brace should span.                |
 | Revision cloud     | Drag across an area to cloud it for revision.          |
 | Outline object     | Click an object to toggle an outline that follows it.  |
+| Stamp              | Click an object to stick an emoji on it.               |
 | Erase              | Click or sweep across annotations to remove them.      |
 | Select annotations | Drag around annotations to move, restyle or keep them. |
 
-One colour and one size apply to every Markup tool. The bar also holds:
+One colour and one size apply to every Markup tool; **Stamp** shows its emoji in place of the
+colours. The bar also holds:
 
 - **Show annotations**, with the number on the canvas. It changes only your view. Presentations'
   **Show markup** and Settings' **Show markup** control the same visibility.
@@ -40,6 +42,19 @@ One colour and one size apply to every Markup tool. The bar also holds:
 
 The Markup button counts the annotations on the canvas while its bar is away. On a narrow screen
 the colours and sizes fold behind one button each.
+
+### Vote with stamps
+
+Choose **Stamp**, pick an emoji and click the objects you favour; each click leaves one stamp. A
+stamp on an object follows it when it moves or changes size, and leaves with it when it is deleted.
+The object's indicator counts its stamps by emoji, so a quick vote reads at a glance. A click on
+empty canvas leaves a stamp standing on its own.
+
+Take a stamp back with Undo or **Erase**. **Select annotations** moves one to another spot on its
+object. **Show annotations** hides stamps and their counts in your view, and **Clear** removes them
+with the other annotations when the next round begins.
+
+### Where annotations live
 
 Annotations are shared with everyone in the room. They sit above every content layer and belong
 to none, so they do not appear in **Layers**.

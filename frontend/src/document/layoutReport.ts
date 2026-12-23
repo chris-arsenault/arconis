@@ -23,7 +23,9 @@ const CONTAINMENT_TOLERANCE = 0.5;
 const INNER_TEXT_TYPES = new Set<Item["type"]>(["node", "note", "text", "card"]);
 
 function solid(item: Item) {
-  return isBox(item) && item.type !== "band" && item.type !== "slide" && !item.onLine;
+  return (
+    isBox(item) && !item.markup && item.type !== "band" && item.type !== "slide" && !item.onLine
+  );
 }
 
 function holds(byId: Map<string, Item>, outer: Item, inner: Item) {

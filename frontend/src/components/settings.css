@@ -54,12 +54,16 @@
 .module-settings {
   margin-bottom: 24px;
 }
-.module-settings label {
+/* The dialog's class outranks the checkbox rule that centres a box beside one line of text. */
+.settings-dialog .module-settings label {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   gap: 8px;
   padding: 5px 0;
   cursor: pointer;
+}
+.settings-dialog .module-settings input {
+  margin-top: 2px;
 }
 .module-settings small {
   display: block;

@@ -81,26 +81,26 @@ class DrawingGesture {
     editor.element.focus();
     const point = this.point(event),
       { mode, shape } = editor.drawing.settings;
-    if (["highlight", "fill", "eyedropper"].includes(mode)) return this.click(point);
+    if (["highlight", "stamp", "fill", "eyedropper"].includes(mode)) return this.click(point);
     if (shape === "polygon" && ["pen", "highlighter"].includes(mode))
       return this.polygonPoint(point);
     this.points = [point];
     editor.element.setPointerCapture(event.pointerId);
   };
   private click(point: PathPoint) {
-    const target = [...this.editor.document.list()]
-      .reverse()
-      .find(
-        (item) =>
-          isBox(item) &&
-          !item.markup &&
-          item.type !== "highlight" &&
-          pointInBox(
-            item,
-            point,
-            effectiveAppearance(item, this.editor.document.namedStyle(item.style))
-          )
-      );
+    const target = [...this.editor.document.list()].reverse().find(
+      (item) =>
+        isBox(item) &&
+        !item.markup &&
+        item.type !== "highlight" &&
+        // Hidden layers and folded contents are out of the graph, and out of reach.
+        this.editor.graph.getDataModel().getCell(item.id) &&
+        pointInBox(
+          item,
+          point,
+          effectiveAppearance(item, this.editor.document.namedStyle(item.style))
+        )
+    );
     this.editor.drawing.click(point, target?.id);
   }
   private polygonPoint(point: PathPoint) {

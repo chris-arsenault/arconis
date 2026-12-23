@@ -4,6 +4,17 @@ All notable user-visible changes are recorded here.
 
 ## Unreleased
 
+- **Markup** has a **Stamp** tool with ten common emoji for quick votes and reactions. Stamps
+  follow the object they are on, and the object shows a count of each. Assistants read and write
+  them as `stamp` items. [Vote with stamps](docs/drawing.md#vote-with-stamps)
+
+- Objects other people have selected, are editing or are commenting on are outlined in their
+  colour with their name. The participant list says what each person is on.
+  [See where others are](docs/collaboration.md#see-where-others-are)
+
+- Comment, tag and relationship indicators can be read without selecting the object. A comment
+  shows its author and the start of its text.
+
 - Assistants and scripts can connect to hosted MCP with an Ahara API key at
   `https://mcp.arconis.ahara.io/mcp`, without signing in.
   [Connect with an Ahara API key](docs/agents.md#connect-with-an-ahara-api-key)

@@ -66,13 +66,19 @@ export function groupThreads(comments: CanvasComment[], itemId: string) {
     }));
 }
 
-/** How many unresolved threads each item has. */
-export function openThreadCounts(comments: CanvasComment[]) {
-  const counts = new Map<string, number>();
-  comments
-    .filter((comment) => !comment.thread && !comment.resolved)
-    .forEach((comment) => counts.set(comment.on, (counts.get(comment.on) ?? 0) + 1));
-  return counts;
+/** How many unresolved threads each item has, and the newest comment in any of them. */
+export function openDiscussions(comments: CanvasComment[]) {
+  const open = new Map<string, { count: number; latest: CanvasComment }>();
+  const roots = new Set(
+    comments.filter((comment) => !comment.thread && !comment.resolved).map(({ id }) => id)
+  );
+  // Comments come in time order, so the last one seen is the newest.
+  for (const comment of comments) {
+    if (!roots.has(comment.thread || comment.id)) continue;
+    const count = (open.get(comment.on)?.count ?? 0) + (comment.thread ? 0 : 1);
+    open.set(comment.on, { count, latest: comment });
+  }
+  return open;
 }
 
 export function writeComment(document: CanvasDocument, comment: CanvasComment) {

@@ -232,11 +232,14 @@ Use drawing for an editable world-coordinate path, ordinary frames/groups to col
 
   drawing mark markup ink arrow points 10,20 180,90 line #e64980 line-width 4 arrow arrow
   highlight attention target api line #ffcc00 line-width 4
+  stamp vote "👍" target api spot 0.25,0.8 size 36,36
   frame diagram "Artwork" at 200,100 size 400,300 scale-contents title top fill none {
     drawing box ink rectangle points 220,120 360,120 360,220 220,220 220,120 closed fill #ffeeaa
   }
 
 markup places ink above the workspace; workspace makes it ordinary content. Existing drawings without markup remain ordinary content. Browser Draw targets the chosen content layer; Markup targets annotations, using the same brushes. For agents, use workspace in-layer <layer id> or markup explicitly. Use edit <id> workspace in none in-layer <layer id> to move marks to a content layer; edit <id> markup in none returns them to Markup. Highlights default to markup but accept workspace and in-layer too; they follow target movement/size/rotation and disappear with their target. They change no target style.
+
+stamp <id> "<emoji>" sticks an emoji over the canvas, as people do to vote or react; it is always markup. With target <object id> it follows that object and is counted beneath it, and disappears with it. spot x,y places its centre as fractions of the object's box (default 0.5,0.5), so an attached stamp takes no at. edit <id> target none at x,y lets it go. Without a target, place it as any box. A stamp cannot sit on a slide, a band, a line or other markup. Each stamp is one person's mark: when asked for a tally, count the stamps by name per target, and do not add or remove stamps on people's behalf.
 
 ink freehand|line|arrow|double-arrow|rectangle|ellipse|polygon|bracket|brace|cloud names a drawing's geometry convention. points explicitly supplies its path, including shape paths; ink alone does not generate points. closed closes a path for filling; closed off opens it. arrow and start-arrow control arrowheads. stroke-opacity N (0-100) controls ink transparency independently of fill opacity; highlighter strokes use a broad line-width and stroke-opacity around 30. gradient <color|none> sets the second fill color, gradient-angle N sets its clockwise direction in degrees. Gradient and solid fills require a closed drawing path. All new look terms also work in named styles and support default clearing.
 

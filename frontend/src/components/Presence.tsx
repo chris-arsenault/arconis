@@ -13,6 +13,7 @@ import {
   stopFollowing,
   type PeerState,
 } from "../editor/presence";
+import { activityLabel } from "../editor/activity";
 import { worldBounds } from "../document/relations";
 
 function toScreen(editor: EditorController, point: { x: number; y: number }) {
@@ -189,7 +190,10 @@ export function Participants({
         {peers.map(([clientId, state]) => (
           <li key={clientId}>
             <ParticipantDot color={state.user?.color ?? "#7863d4"} />
-            {state.user?.name ?? "Guest"}
+            <span className="participant-name">
+              {state.user?.name ?? "Guest"}
+              {editor && <small>{activityLabel(editor, state.activity)}</small>}
+            </span>
             {editor && (
               <button
                 className="text-action"

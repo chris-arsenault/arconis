@@ -23,6 +23,7 @@ export type ItemType =
   | "branch"
   | "reference"
   | "highlight"
+  | "stamp"
   | "drawing";
 export type InkKind =
   | "freehand"
@@ -249,8 +250,10 @@ export interface Item {
   layer: string;
   /** Geometry convention for an editable drawing path. */
   ink: InkKind;
-  /** A highlight follows this item's geometry without changing its style. */
+  /** The item a highlight outlines, or the one a stamp is stuck to; both follow its geometry. */
   target: string;
+  /** Where a stamp's centre sits on its target, as fractions of the target's box. */
+  spot: Port | null;
   /**
    * Fields every item type carries, whatever it is: a frame collapses as a topic does, a line
    * carries tags and a marker, a picture can be a task.
@@ -300,6 +303,7 @@ const BOX_TYPES = [
   "picture",
   "slide",
   "highlight",
+  "stamp",
 ] as const;
 const LINK_TYPES = ["line", "branch", "reference"] as const;
 export type BoxItem = Item & { type: (typeof BOX_TYPES)[number] };
@@ -347,6 +351,7 @@ const TYPE_LABELS: Record<ItemType, string> = {
   reference: "Reference",
   drawing: "Ink",
   highlight: "Object highlight",
+  stamp: "Stamp",
 };
 
 /** What a person calls this item when it has no name. */

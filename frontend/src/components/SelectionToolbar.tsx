@@ -70,7 +70,7 @@ function hidden(editor: EditorController, selected: Item[]) {
   return (
     !selected.length ||
     editor.drawing.active ||
-    selected.every((item) => item.type === "drawing") ||
+    selected.every((item) => item.type === "drawing" || item.type === "stamp") ||
     editor.ui.dragging ||
     editor.ui.menu !== null ||
     editor.ui.tagging ||
